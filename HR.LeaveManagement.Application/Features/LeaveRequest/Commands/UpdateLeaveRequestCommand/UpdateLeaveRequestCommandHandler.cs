@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using HR.LeaveManagement.Application.Contracts;
 using HR.LeaveManagement.Application.Contracts.Email;
 using HR.LeaveManagement.Application.Contracts.Logging;
 using HR.LeaveManagement.Application.Contracts.Persistence;
@@ -13,34 +14,24 @@ using System.Threading.Tasks;
 
 namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.UpdateLeaveRequestCommand
 {
-    public class UpdateLeaveRequestCommandHandler : IRequestHandler<UpdateLeaveRequestCommand, Unit>
+    public class UpdateLeaveRequestCommandHandler : IRequestHandler<UpdateLeaveRequestCommand, Unit> , ICommande
     {
         private readonly ILeaveRequestRepository _requestRepository;
         private readonly ILeaveTypeRepository _leaveTypeRepository;
         private readonly IMapper _mapper;
         private readonly IEmailSender _emailSender;
-        private readonly IAppLogger<UpdateLeaveRequestCommandHandler> _appLogger;
-
         public UpdateLeaveRequestCommandHandler(ILeaveRequestRepository requestRepository,
                                                 ILeaveTypeRepository leaveTypeRepository,
                                                 IMapper mapper,
-                                                IEmailSender emailSender ,
-                                                IAppLogger<UpdateLeaveRequestCommandHandler> appLogger)
+                                                IEmailSender emailSender )
         {
             _requestRepository = requestRepository;
             this._leaveTypeRepository = leaveTypeRepository;
             this._mapper = mapper;
             this._emailSender = emailSender;
-            this._appLogger = appLogger;
         }
         public async Task<Unit> Handle(UpdateLeaveRequestCommand request, CancellationToken cancellationToken)
         {
-            var validator = new UpdateLeaveRequestCommandValidator(_requestRepository, _leaveTypeRepository);
-            var ValidationResult =await validator.ValidateAsync(request);
-            if (!ValidationResult.IsValid) 
-            {
-                throw new BadRequestException("Invalid Leave Request", ValidationResult);
-            }
             var leaveRequest = await _requestRepository.GetByIdAsync(request.Id);
             _mapper.Map(request, leaveRequest);
             await _requestRepository.UpdateAsync(leaveRequest);
@@ -57,7 +48,7 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.UpdateLe
             }
             catch (Exception ex)
             {
-                _appLogger.LogWarning(ex.Message);
+                //_appLogger.LogWarning(ex.Message);
             }
             return Unit.Value;
 

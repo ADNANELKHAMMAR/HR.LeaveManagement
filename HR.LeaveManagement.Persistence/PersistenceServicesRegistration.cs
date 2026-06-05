@@ -1,5 +1,6 @@
 ﻿using HR.LeaveManagement.Application.Contracts.Persistence;
 using HR.LeaveManagement.Persistence.Repositories;
+using HR.LeaveManagement.Persistence.UnitOfWork;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +22,7 @@ namespace HR.LeaveManagement.Persistence
             services.AddScoped<ILeaveTypeRepository,LeaveTypeRepository>();
             services.AddScoped<ILeaveRequestRepository,LeaveRequestRepository>();
             services.AddScoped<ILeaveAllocationRepository,LeaveAllocationRepository>();
+            services.AddScoped<IUnitOfWork, UnitofWork>();
             return services;
         }
     }

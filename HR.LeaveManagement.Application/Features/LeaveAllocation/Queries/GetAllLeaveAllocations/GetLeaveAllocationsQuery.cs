@@ -9,5 +9,6 @@ namespace HR.LeaveManagement.Application.Features.LeaveAllocation.Queries.GetAll
 {
     public class GetLeaveAllocationsQuery : IRequest<List<LeaveAllocationDto>>
     {
+        public bool IsloggedIn { get; set; }
     }
 }

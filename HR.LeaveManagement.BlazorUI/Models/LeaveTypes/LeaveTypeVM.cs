@@ -8,7 +8,7 @@ namespace HR.LeaveManagement.BlazorUI.Models.LeaveTypes
         [Required]
         public string Name { get; set; }
         [Required]
-        [Display(Name ="Default Number of Days")]
+        [Display(Name = "Default Number of Days")]
         public int DefaultDays { get; set; }
     }
 }

@@ -1,0 +1,54 @@
+﻿<aside class="hr-sidebar">
+    <!-- Profile Header (From NavSide.PNG) -->
+    <div class="sidebar-profile">
+        <label for="avatar-upload" class="avatar-wrapper">
+            <img id="avatar-preview" src="~/img/default-avatar.jpg" alt="User Avatar" class="avatar-img" />
+            <div class="avatar-overlay">
+                <i class="bi bi-camera"></i>
+            </div>
+        </label>
+        <input type="file" id="avatar-upload" accept="image/*" class="visually-hidden" />
+
+        <h3 class="user-name">Admin117</h3>
+        <span class="user-role">Employee</span>
+        <p class="user-department">Engineering Team</p>
+    </div>
+
+    <!-- Cozy Navigation Links -->
+    <nav class="sidebar-nav">
+        <ul class="nav-list">
+            <li class="nav-item">
+                <a asp-controller="Dashboard" asp-action="Index" class="nav-link active text-decoration-none">
+                    <i class="bi bi-house-door fs-5 me-3"></i> Dashboard
+                </a>
+            </li>
+            <li class="nav-item">
+                <a asp-controller="Leave" asp-action="Apply" class="nav-link text-decoration-none">
+                    <i class="bi bi-calendar-plus fs-5 me-3"></i> Apply for leave
+                </a>
+            </li>
+            <li class="nav-item">
+                <a asp-controller="Leave" asp-action="History" class="nav-link text-decoration-none">
+                    <i class="bi bi-calendar3 fs-5 me-3"></i> Leave History
+                </a>
+            </li>
+            <li class="nav-item">
+                <a asp-controller="Leave" asp-action="Balance" class="nav-link text-decoration-none">
+                    <i class="bi bi-credit-card-2-front fs-5 me-3"></i> Leave Balances
+                </a>
+            </li>
+            <li class="nav-item">
+                <a asp-controller="Leave" asp-action="Manage" class="nav-link text-decoration-none">
+                    <i class="bi bi-calendar-check fs-5 me-3"></i> Manage Requests
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- Footer Logout Section (Pushed to bottom) -->
+    <div class="sidebar-footer">
+        <a href="/Logout" class="nav-link logout-link text-decoration-none">
+            <i class="bi bi-box-arrow-left fs-5 me-3"></i> Logout
+        </a>
+    </div>
+</aside>

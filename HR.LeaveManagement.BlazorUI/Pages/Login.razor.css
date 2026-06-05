@@ -1,0 +1,209 @@
+﻿* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: linear-gradient(145deg, #eef5ff 0%, #d3e3fc 100%);
+    font-family: system-ui, 'Segoe UI', 'Helvetica Neue', 'Noto Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+}
+
+/* main card – pure white canvas with subtle blue glow */
+.login-card {
+    background: #ffffff;
+    border-radius: 2rem;
+    border: none;
+    box-shadow: 0 25px 45px -12px rgba(0, 50, 100, 0.25), 0 4px 12px rgba(0, 0, 0, 0.05);
+    transition: transform 0.2s ease, box-shadow 0.25s ease;
+    width: 100%;
+    max-width: 460px;
+}
+
+    .login-card:hover {
+        box-shadow: 0 30px 55px -14px rgba(13, 110, 253, 0.3);
+    }
+
+/* card inner spacing */
+.card-body-custom {
+    padding: 2.2rem 2rem 2.5rem 2rem;
+}
+
+@media (max-width: 480px) {
+    .card-body-custom {
+        padding: 1.8rem 1.5rem 2rem 1.5rem;
+    }
+}
+
+/* blue brand accent elements */
+.brand-icon {
+    background: linear-gradient(135deg, #0d6efd, #0a58ca);
+    width: 70px;
+    height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 2rem;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 12px 18px -8px rgba(13, 110, 253, 0.35);
+    transition: all 0.2s;
+}
+
+    .brand-icon i {
+        font-size: 2.6rem;
+        color: white;
+        filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+    }
+
+h2 {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #0b2b4f;
+    margin-bottom: 0.4rem;
+}
+
+.welcome-text {
+    color: #5a6e85;
+    font-size: 0.95rem;
+    font-weight: 400;
+    margin-bottom: 1.8rem;
+    border-left: 3px solid #0d6efd;
+    padding-left: 0.8rem;
+}
+
+/* form labels with blue icons + modern weight */
+.form-label {
+    font-weight: 600;
+    color: #1f3a5f;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+}
+
+    .form-label i {
+        color: #0d6efd;
+        font-size: 1.1rem;
+    }
+
+/* modern input fields: white background, blue focus */
+.form-control {
+    border-radius: 1.2rem;
+    padding: 0.75rem 1.2rem;
+    border: 1px solid #dfe6f0;
+    background-color: #ffffff;
+    transition: all 0.2s ease;
+    font-size: 0.95rem;
+    color: #1e2f41;
+}
+
+    .form-control:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 4px rgba(13, 110, 253, 0.2);
+        outline: none;
+        background-color: #fff;
+    }
+
+/* checkbox styling - blue accent */
+.form-check-input:checked {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 1px rgba(13, 110, 253, 0.2);
+}
+
+.form-check-input:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.25);
+}
+
+.form-check-label {
+    color: #2c4766;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+/* primary button: pure blue with white text, rounded pill */
+.btn-login {
+    background: #0d6efd;
+    border: none;
+    padding: 0.8rem 1rem;
+    font-weight: 600;
+    font-size: 1rem;
+    border-radius: 3rem;
+    transition: all 0.2s ease-in-out;
+    box-shadow: 0 6px 14px rgba(13, 110, 253, 0.25);
+    color: white;
+    width: 100%;
+    letter-spacing: 0.3px;
+}
+
+    .btn-login:hover {
+        background: #0b5ed7;
+        transform: translateY(-2px);
+        box-shadow: 0 12px 22px -8px rgba(13, 110, 253, 0.45);
+    }
+
+    .btn-login:active {
+        transform: translateY(1px);
+    }
+
+/* helper links & extra utilities */
+.forgot-link, .register-link {
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.85rem;
+    transition: color 0.2s;
+}
+
+.forgot-link {
+    color: #5f7f9e;
+}
+
+    .forgot-link:hover {
+        color: #0d6efd;
+        text-decoration: underline;
+    }
+
+.register-link {
+    color: #0d6efd;
+    font-weight: 600;
+}
+
+    .register-link:hover {
+        color: #084298;
+        text-decoration: underline;
+    }
+
+hr {
+    background-color: #e2edff;
+    opacity: 0.7;
+    margin: 1.5rem 0 1rem;
+}
+
+.signup-prompt {
+    font-size: 0.9rem;
+    color: #3d5775;
+}
+
+/* small extra detail: blue bottom line for card header */
+.blue-accent-line {
+    width: 55px;
+    height: 4px;
+    background: linear-gradient(90deg, #0d6efd, #76abff);
+    border-radius: 4px;
+    margin-top: 8px;
+    margin-bottom: 8px;
+}
+
+/* additional focus accessibility */
+.btn:focus-visible, .form-control:focus-visible {
+    outline: 2px solid #0d6efd;
+    outline-offset: 2px;
+}
+

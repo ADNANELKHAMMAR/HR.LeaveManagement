@@ -1,13 +1,19 @@
-﻿namespace HR.LeaveManagement.BlazorUI.Services.Base
+﻿using Blazored.LocalStorage;
+
+namespace HR.LeaveManagement.BlazorUI.Services.Base
 {
     public class BaseHttpService
     {
         protected IClient _client;
-
-        public BaseHttpService(IClient client)
+        protected readonly ILocalStorageService _localService;
+        public BaseHttpService(IClient client, ILocalStorageService localService)
         {
             _client = client;
+            _localService = localService;
         }
+
+        
+
         protected Response<Guid> ConvertApiException<Guid>(ApiException ex)
         {
             if (ex.StatusCode == 400)
@@ -39,5 +45,15 @@
                 };
             }
         }
+        //protected async Task AddBearerToken()
+        //{
+        //    var token = await _localService.GetItemAsync<string>("token");
+        //    if (token!=null)
+        //    {
+        //        _client.httpClient.DefaultRequestHeaders.Authorization =
+        //            new System.Net.Http.Headers.AuthenticationHeaderValue
+        //            ("Bearer", token);
+        //    }
+        //}
     }
 }

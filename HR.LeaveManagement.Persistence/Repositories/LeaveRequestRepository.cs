@@ -13,6 +13,7 @@ namespace HR.LeaveManagement.Persistence.Repositories
         public async Task<List<LeaveRequest>> GetLeaveRequestsWithDetails()
         {
             return await _dbContext.leaveRequests
+                                   .Where(l=>!string.IsNullOrEmpty(l.RequestingEmployeeId))
                                    .Include(l=>l.LeaveType)
                                    .ToListAsync();
         }

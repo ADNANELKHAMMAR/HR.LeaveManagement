@@ -1,0 +1,247 @@
+@page "/leaveRequests/"
+@using HR.LeaveManagement.BlazorUI.Models.LeaveRequests
+@attribute [Authorize]
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-primary"><i class="bi bi-calendar2-check me-2"></i>Leave Requests Dashboard</h2>
+        <a href="/leaverequests/create/" class="btn btn-primary btn-lg">
+            <i class="bi bi-plus-circle me-2"></i>Request Leave
+        </a>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title"><i class="bi bi-file-earmark me-2"></i>Total Requests</h5>
+                            <p class="card-text fs-3 fw-bold">@model.TotalRequests</p>
+                        </div>
+                        <i class="bi bi-file-earmark-text display-4 opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-white bg-success shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title"><i class="bi bi-check2-circle me-2"></i>Approved</h5>
+                            <p class="card-text fs-3 fw-bold">@model.ApprovedRequests</p>
+                        </div>
+                        <i class="bi bi-check2-circle display-4 opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-dark bg-warning shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title"><i class="bi bi-hourglass-split me-2"></i>Pending</h5>
+                            <p class="card-text fs-3 fw-bold">@model.PendingRequests</p>
+                        </div>
+                        <i class="bi bi-hourglass-split display-4 opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-white bg-danger shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title"><i class="bi bi-x-circle me-2"></i>Rejected</h5>
+                            <p class="card-text fs-3 fw-bold">@model.rejectedRequests</p>
+                        </div>
+                        <i class="bi bi-x-circle display-4 opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Controls -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Status Filter</label>
+                    <select class="form-select" @bind="statusFilter">
+                        <option value="all">All Statuses</option>
+                        <option value="approved">Approved</option>
+                        <option value="pending">Pending</option>
+                        <option value="rejected">Rejected</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Date Range</label>
+                    <input type="date" class="form-control" @bind="startDateFilter" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">To</label>
+                    <input type="date" class="form-control" @bind="endDateFilter" />
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button class="btn btn-outline-secondary w-100" @onclick="ResetFilters">
+                        <i class="bi bi-arrow-counterclockwise me-2"></i>Reset Filters
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leave Requests Table -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="bi bi-list-task me-2"></i>Leave Request Log</h5>
+            <div class="input-group" style="width: 250px;">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input type="text" class="form-control" placeholder="Search requests..." @bind="searchTerm" @bind:event="oninput" />
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Employee</th>
+                            <th>Leave Type</th>
+                            <th>Dates</th>
+                            <th>Requested On</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in model.LeaveRequests
+                            .Where(FilterByStatus)
+                            .Where(FilterByDateRange)
+                            .Where(item => string.IsNullOrEmpty(searchTerm) ||
+                                item.Employee.FirstName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                                item.Employee.LastName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                                item.LeaveType.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar avatar-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2">
+                                            @GetInitials(item.Employee.FirstName, item.Employee.LastName)
+                                        </div>
+                                        <div>
+                                            <div class="fw-medium">@item.Employee.FirstName @item.Employee.LastName</div>
+                                            <div class="text-muted small">@item.Employee.Email</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">@item.LeaveType.Name</span>
+                                </td>
+                                <td>
+                                    <div class="text-muted small">@item.StartDate.DateTime.ToShortDateString()</div>
+                                    <div class="text-muted small">to @item.EndDate.DateTime.ToShortDateString()</div>
+                                    <div class="text-muted small">(@GetDaysCount(item.StartDate.DateTime, item.EndDate.DateTime) days)</div>
+                                </td>
+                                <td class="text-muted">@item.DateRequested.DateTime.ToShortDateString()</td>
+                                <td>
+                                    @if (item.Cancelled)
+                                    {
+                                        <span class="badge bg-secondary">Cancelled</span>
+                                    }
+                                    else if (item.Approved == true)
+                                    {
+                                        <span class="badge bg-success">Approved</span>
+                                    }
+                                    else if (item.Approved == false)
+                                    {
+                                        <span class="badge bg-danger">Rejected</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">Pending</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!item.Cancelled)
+                                    {
+                                        <button class="btn btn-sm btn-outline-primary" @onclick="(() => GoToDetails(item.Id))">
+                                            <i class="bi bi-eye me-1"></i>Review
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string searchTerm = string.Empty;
+    private string statusFilter = "all";
+    private DateTime? startDateFilter;
+    private DateTime? endDateFilter;
+
+    private bool FilterByStatus(LeaveRequestVM request)
+    {
+        if (statusFilter == "all") return true;
+        if (statusFilter == "approved") return request.Approved == true && !request.Cancelled;
+        if (statusFilter == "pending") return request.Approved == null && !request.Cancelled;
+        if (statusFilter == "rejected") return request.Approved == false && !request.Cancelled;
+        if (statusFilter == "cancelled") return request.Cancelled;
+        return true;
+    }
+
+    private bool FilterByDateRange(LeaveRequestVM request)
+    {
+        if (!startDateFilter.HasValue && !endDateFilter.HasValue) return true;
+
+        var requestDate = request.DateRequested.Date;
+
+        if (startDateFilter.HasValue && endDateFilter.HasValue)
+        {
+            return requestDate >= startDateFilter.Value && requestDate <= endDateFilter.Value;
+        }
+
+        if (startDateFilter.HasValue)
+        {
+            return requestDate >= startDateFilter.Value;
+        }
+
+        if (endDateFilter.HasValue)
+        {
+            return requestDate <= endDateFilter.Value;
+        }
+
+        return true;
+    }
+
+    private void ResetFilters()
+    {
+        searchTerm = string.Empty;
+        statusFilter = "all";
+        startDateFilter = null;
+        endDateFilter = null;
+    }
+
+    private string GetInitials(string firstName, string lastName)
+    {
+        return $"{firstName?[0]}{lastName?[0]}";
+    }
+
+    private int GetDaysCount(DateTime start, DateTime end)
+    {
+        return (end - start).Days + 1;
+    }
+}

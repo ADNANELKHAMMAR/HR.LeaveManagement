@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using HR.LeaveManagement.Application.Contracts.Identity;
 using HR.LeaveManagement.Application.Contracts.Persistence;
 using MediatR;
 using System;
@@ -14,16 +15,39 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Queries.GetAllLea
     {
         private readonly ILeaveRequestRepository _requestRepository;
         private readonly IMapper _mapper;
+        private readonly IUserService _userService;
 
-        public GetAllLeaveRequestsQueryHandler(ILeaveRequestRepository requestRepository,IMapper mapper) 
+        public GetAllLeaveRequestsQueryHandler(ILeaveRequestRepository requestRepository, IMapper mapper, IUserService userService)
         {
             this._requestRepository = requestRepository;
             this._mapper = mapper;
+            _userService = userService;
         }
         public async Task<List<LeaveRequestListDto>> Handle(GetAllLeaveRequestsQuery request, CancellationToken cancellationToken)
         {
-            var LeavAllocations = await _requestRepository.GetAllAsync();
-            return _mapper.Map<List<LeaveRequestListDto>>(LeavAllocations);
+            var leaveRequests = new List<Domain.LeaveRequest>();
+            var Requests = new List<LeaveRequestListDto>();
+            if(request.isLoggedUser)
+            {
+                var userId = _userService.UserId;
+                leaveRequests =await  _requestRepository.GetLeaveRequestsWithDetails(userId);
+                var employee =await _userService.GetEmployee(userId);
+                Requests = _mapper.Map<List<LeaveRequestListDto>>(leaveRequests);
+                foreach (var req in Requests)
+                {
+                    req.employee = employee;
+                }
+            }
+            else
+            {
+                leaveRequests =await _requestRepository.GetLeaveRequestsWithDetails();
+                Requests = _mapper.Map<List<LeaveRequestListDto>>(leaveRequests);
+                foreach (var req in Requests)
+                {
+                    req.employee = await _userService.GetEmployee(req.RequestingEmployeeId);
+                }
+            }
+            return Requests;
         }
     }
 }

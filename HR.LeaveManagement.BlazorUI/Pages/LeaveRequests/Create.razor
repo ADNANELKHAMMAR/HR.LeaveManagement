@@ -1,0 +1,40 @@
+﻿@page "/leaverequests/create/"
+@attribute [Authorize]
+<h3>Apply for leave</h3>
+
+<EditForm Model="@LeaveRequest" OnValidSubmit="HandleValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="form-group">
+        <label for="startDate">Start Date</label>
+        <InputDate class="form-control" id="startDate" @bind-Value="LeaveRequest.StartDate" min="@_minDate" />
+        <ValidationMessage For="@(() => LeaveRequest.StartDate)" />
+    </div>
+
+    <div class="form-group">
+        <label for="endDate">End Date</label>
+        <InputDate class="form-control" id="endDate" @bind-Value="LeaveRequest.EndDate" min="@_minDate" />
+        <ValidationMessage For="@(() => LeaveRequest.EndDate)" />
+    </div>
+
+    <div class="form-group">
+        <label for="leaveType">Leave Type</label>
+        <InputSelect class="form-control" id="leaveType" @bind-Value="LeaveRequest.LeaveTypeId">
+            <option >Select Leave Type</option>
+            @foreach(var leavetype in leaveTypeVMs)
+            {
+                <option value="@leavetype.Id">@leavetype.Name</option>
+            }
+        </InputSelect>
+        <ValidationMessage For="@(() => LeaveRequest.LeaveTypeId)" />
+    </div>
+
+    <div class="form-group">
+        <label for="comments">Comments</label>
+        <InputTextArea class="form-control" id="comments" @bind-Value="LeaveRequest.RequestComments" MaxLength="300" />
+        <ValidationMessage For="@(() => LeaveRequest.RequestComments)" />
+    </div>
+
+    <button class="btn btn-success" type="submit">Submit Request</button>
+</EditForm>

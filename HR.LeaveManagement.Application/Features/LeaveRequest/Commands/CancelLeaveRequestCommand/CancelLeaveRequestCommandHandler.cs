@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using HR.LeaveManagement.Application.Contracts;
 using HR.LeaveManagement.Application.Contracts.Email;
 using HR.LeaveManagement.Application.Contracts.Logging;
 using HR.LeaveManagement.Application.Contracts.Persistence;
@@ -15,16 +16,19 @@ using System.Threading.Tasks;
 namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CancelLeaveRequestCommand
 {
     public class CancelLeaveRequestCommandHandler :
-        IRequestHandler<CancelLeaveRequestCommand, Unit>
+        IRequestHandler<CancelLeaveRequestCommand, Unit>, ICommande
     {
         private readonly ILeaveRequestRepository _leaveRequestRepository;
         private readonly IEmailSender _emailSender;
+        private readonly ILeaveAllocationRepository _leaveAllocationRepository;
 
         public CancelLeaveRequestCommandHandler(ILeaveRequestRepository requestRepository,
-                                                IEmailSender emailSender)
+                                                IEmailSender emailSender,
+                                                ILeaveAllocationRepository leaveAllocationRepository)
         {
             _leaveRequestRepository = requestRepository;
             this._emailSender = emailSender;
+            _leaveAllocationRepository = leaveAllocationRepository;
         }
         public async Task<Unit> Handle(CancelLeaveRequestCommand request, CancellationToken cancellationToken)
         {
@@ -34,7 +38,17 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CancelLe
                 throw new NotFoundException(nameof(leaveRequest), request.Id);
             }
             leaveRequest.Cancelled = true;
-            //Re-Evaluate the employee's allocations for the leave type 
+            await _leaveRequestRepository.UpdateAsync(leaveRequest); 
+            if(leaveRequest.Approved == true)
+            {
+
+                int daysRequested = (int)(leaveRequest.EndDate - leaveRequest.StartDate).TotalDays;
+                var allocation = await _leaveAllocationRepository.GetUserAllocation(leaveRequest.RequestingEmployeeId, leaveRequest.LeaveTypeId);
+                allocation.NumberOfDays += daysRequested;
+
+                await _leaveAllocationRepository.UpdateAsync(allocation);
+
+            }
             //Send email cinfirmation
             try
             {
@@ -48,7 +62,7 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CancelLe
             }
             catch (Exception ex)
             {
-               // _appLogger.LogWarning(ex.Message);
+                //_appLogger.LogWarning(ex.Message);
             }
             return Unit.Value;
         }

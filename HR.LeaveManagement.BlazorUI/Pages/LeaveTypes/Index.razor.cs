@@ -1,12 +1,15 @@
 using HR.LeaveManagement.BlazorUI.Contracts;
 using HR.LeaveManagement.BlazorUI.Models.LeaveTypes;
-using HR.LeaveManagement.BlazorUI.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace HR.LeaveManagement.BlazorUI.Pages.LeaveTypes
 {
     public partial class Index : ComponentBase
     {
+
+        [Inject]
+        IJSRuntime JS {  get; set; }
         [Inject]
         public NavigationManager NavigationManager { get; set; }
         [Inject]
@@ -21,7 +24,7 @@ namespace HR.LeaveManagement.BlazorUI.Pages.LeaveTypes
         }
         protected void AllocateLeaveType(int id)
         {
-           // leaveAllocationService.CreateLeaveAllocationAsync(id);
+             leaveAllocationService.CreateLeaveAllocations(id);
         }
         protected void EditLeaveType(int id)
         {
@@ -33,15 +36,29 @@ namespace HR.LeaveManagement.BlazorUI.Pages.LeaveTypes
         }
         protected async Task DeleteLeaveType(int id)
         {
-            var response = await leaveTypeService.DeleteLeaveType(id);
-            if (response.Success)
-                StateHasChanged();
-            else
-                Message = response.Message;
+            bool confirmed = await JS.InvokeAsync<bool>("confirm", "Are you sure you want to delete this item?");
+            if (confirmed)
+            {
+                var response = await leaveTypeService.DeleteLeaveType(id);
+                if (response.Success)
+                {
+                    var leaveType = LeaveTypes.Find(x => x.Id == id);
+                    if(leaveType != null)
+                    {
+                        LeaveTypes.Remove(leaveType);
+                        StateHasChanged();
+                    }
+                }
+                else
+                    Message = response.Message;
+            }
+            
         }
         protected override async Task OnInitializedAsync()
         {
             LeaveTypes = await leaveTypeService.GetLeaveTypes();
         }
+
+       
     }
 }

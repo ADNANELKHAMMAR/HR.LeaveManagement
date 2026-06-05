@@ -6,6 +6,7 @@ using HR.LeaveManagement.Application.Features.LeaveRequest.Commands.UpdateLeaveR
 using HR.LeaveManagement.Application.Features.LeaveRequest.Queries.GetAllLeaveRequests;
 using HR.LeaveManagement.Application.Features.LeaveRequest.Queries.GetLeaveRequestDetail;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
@@ -14,6 +15,7 @@ namespace HR.LeaveManagement.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class LeaveRequestController : ControllerBase
     {
         private readonly IMediator _mediator;
@@ -23,7 +25,7 @@ namespace HR.LeaveManagement.API.Controllers
             this._mediator = mediator;
         }
         [HttpGet]
-        public async Task<List<LeaveRequestListDto>> GetAll()
+        public async Task<ActionResult<List<LeaveRequestListDto>>> GetAll(bool IsLoggedInUser = false)
         {
             var leaveRequests = await _mediator.Send(new GetAllLeaveRequestsQuery());
             return leaveRequests;

@@ -1,0 +1,170 @@
+﻿@page "/register"
+@layout LoginLayout
+@* <h3>Register</h3>
+@if(!string.IsNullOrEmpty(Message))
+{
+    <div class="alert alert-danger">
+        @Message
+    </div>
+}
+
+<div class="row">
+    <div class="col-md-4">
+        <EditForm Model="@Model" OnValidSubmit="HandleRegister">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="form-group">
+                <label asp-for="FirstName" class="control-label">First Name</label>
+                <InputText id="FirstName" class="form-control" @bind-Value="@Model.FirstName"></InputText>
+                <ValidationMessage For="@(() => Model.FirstName)" />
+            </div>
+
+            <div class="form-group">
+                <label class="control-label">Last Name</label>
+                <InputText id="LastName" class="form-control" @bind-Value="@Model.LastName"></InputText>
+                <ValidationMessage For="@(() => Model.LastName)" />
+            </div>
+
+            <div class="form-group">
+                <label class="control-label">Email</label>
+                <InputText id="Email" class="form-control" @bind-Value="@Model.Email"></InputText>
+                <ValidationMessage For="@(() => Model.Email)" />
+            </div>
+
+            <div class="form-group">
+                <label class="control-label">User Name</label>
+                <InputText id="UserName" class="form-control" @bind-Value="@Model.Username"></InputText>
+                <ValidationMessage For="@(() => Model.Username)" />
+            </div>
+
+            <div class="form-group">
+                <label class="control-label">Password</label>
+                <InputText type="password" id="Password" class="form-control" @bind-Value="@Model.Password"></InputText>
+                <ValidationMessage For="@(() => Model.Password)" />
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Register" class="btn btn-primary" />
+            </div>
+        </EditForm>
+    </div>
+</div>
+ *@
+
+
+
+
+
+
+<div class="register-card">
+    <div class="card-body-custom">
+
+        <!-- Blue brand icon + heading (identical to login) -->
+        <div class="text-center">
+            <div class="brand-icon mx-auto">
+                <i class="bi bi-person-plus-fill"></i>
+            </div>
+            <h2>Create account</h2>
+            <div class="blue-accent-line mx-auto"></div>
+            <div class="welcome-text mx-auto mt-2" style="max-width: 300px;">
+                Join us with your details below
+            </div>
+        </div>
+        
+        <!-- Registration Form with validation (simple demo) -->
+        <EditForm id="registerForm" Model="@Model" OnSubmit="@HandleSubmit" >
+            <ValidationSummary />
+            @* @if (!string.IsNullOrEmpty(Message))
+            { *@
+                <div class="alert alert-danger  mb-4 d-flex align-items-center" role="alert">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    <span>azsodihfivfpivspdivdlvkneqmio Message</span>
+                </div>
+            @* } *@
+            <!-- Row: First Name + Last Name side by side (grid) -->
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                    <label for="FirstName" class="form-label">
+                        <i class="bi bi-person-badge"></i> First name
+                    </label>
+                    <InputText type="text" class="form-control"
+                               id="FirstName" placeholder="John" @bind-Value="@Model.FirstName" required>
+                    </InputText>
+                </div>
+                <div class="col-sm-6">
+                    <label for="LastName" class="form-label">
+                        <i class="bi bi-person"></i> Last name
+                    </label>
+                    <InputText type="text" class="form-control"
+                               id="LastName" placeholder="Doe" required @bind-Value="@Model.LastName">
+                    </InputText>
+                </div>
+            </div>
+            <!-- NEW: Username field (full width) -->
+            <div class="mb-3">
+                <label for="UserName" class="form-label">
+                    <i class="bi bi-person-circle"></i> Username
+                </label>
+                <InputText type="text" class="form-control"
+                           id="UserName" placeholder="e.g., johndoe123" required @bind-Value="@Model.Username">
+                </InputText>
+                <ValidationMessage For="@(() => Model.Username)" />
+                <div class="form-text text-muted small mt-1 text-muted-small">
+                    Your unique public handle.
+                </div>
+            </div>
+            <!-- Email field -->
+            <div class="mb-3">
+                <label for="Email" class="form-label">
+                    <i class="bi bi-envelope-fill"></i> Email address
+                </label>
+                <InputText type="email" class="form-control" autocomplete="off"
+                           id="Email" placeholder="hello@example.com" required @bind-Value="@Model.Email">
+                </InputText>
+                <div class="form-text text-muted small mt-1 text-muted-small">
+                    We'll never share your email.
+                </div>
+            </div>
+
+            <!-- Password field -->
+            <div class="mb-3">
+                <label for="Password" class="form-label">
+                    <i class="bi bi-lock-fill"></i> Password
+                </label>
+                <InputText type="password" class="form-control" autocomplete="off"
+                           id="Password" placeholder="Create a strong password" required @bind-Value="@Model.Password">
+                </InputText>
+            </div>
+
+            <!-- Confirm Password field with custom error message -->
+            <div class="mb-4">
+                <label for="ConfirmPassword" class="form-label">
+                    <i class="bi bi-shield-check"></i> Confirm password
+                </label>
+                <InputText type="password" class="form-control" @bind-value="@Model.ConfirmPassword"
+                           id="ConfirmPassword" placeholder="Repeat your password" required>
+                </InputText>
+                <div id="confirmError" class="invalid-feedback-custom">Passwords do not match.</div>
+            </div>
+
+            <!-- Register Button -->
+            <button type="submit" class="btn btn-register mb-4">
+                <i class="bi bi-person-plus me-2"></i> Register
+            </button>
+
+            <!-- Sign in redirect (instead of "create account", because this is register page) -->
+            <div class="text-center signin-prompt">
+                <span>Already have an account?</span>
+                <a href="/Login" class="login-link ms-1">Sign in</a>
+            </div>
+
+            <!-- subtle blue-white badge (same as login) -->
+            <div class="text-center mt-4">
+                <small class="text-muted" style="font-size: 0.7rem; background: #f8fbff; padding: 0.3rem 0.8rem; border-radius: 40px;">
+                    <i class="bi bi-droplet-fill text-primary me-1" style="font-size: 0.6rem;"></i> Blue & White · Secure Registration
+                </small>
+            </div>
+        </EditForm>
+    </div>
+</div>
+

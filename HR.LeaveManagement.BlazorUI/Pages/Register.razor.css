@@ -1,0 +1,184 @@
+﻿
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: linear-gradient(145deg, #eef5ff 0%, #d3e3fc 100%);
+    font-family: system-ui, 'Segoe UI', 'Helvetica Neue', 'Noto Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+}
+
+/* main card – pure white with subtle blue glow */
+.register-card {
+    background: #ffffff;
+    border-radius: 2rem;
+    border: none;
+    box-shadow: 0 25px 45px -12px rgba(0, 50, 100, 0.25), 0 4px 12px rgba(0, 0, 0, 0.05);
+    transition: transform 0.2s ease, box-shadow 0.25s ease;
+    width: 100%;
+    max-width: 520px;
+}
+
+    .register-card:hover {
+        box-shadow: 0 30px 55px -14px rgba(13, 110, 253, 0.3);
+    }
+
+.card-body-custom {
+    padding: 2.2rem 2rem 2.5rem 2rem;
+}
+
+@media (max-width: 500px) {
+    .card-body-custom {
+        padding: 1.8rem 1.5rem 2rem 1.5rem;
+    }
+}
+
+/* brand icon same as login */
+.brand-icon {
+    background: linear-gradient(135deg, #0d6efd, #0a58ca);
+    width: 70px;
+    height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 2rem;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 12px 18px -8px rgba(13, 110, 253, 0.35);
+    transition: all 0.2s;
+}
+
+    .brand-icon i {
+        font-size: 2.6rem;
+        color: white;
+        filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+    }
+
+h2 {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #0b2b4f;
+    margin-bottom: 0.4rem;
+}
+
+.welcome-text {
+    color: #5a6e85;
+    font-size: 0.95rem;
+    font-weight: 400;
+    margin-bottom: 1.8rem;
+    border-left: 3px solid #0d6efd;
+    padding-left: 0.8rem;
+}
+
+.blue-accent-line {
+    width: 55px;
+    height: 4px;
+    background: linear-gradient(90deg, #0d6efd, #76abff);
+    border-radius: 4px;
+    margin-top: 8px;
+    margin-bottom: 8px;
+}
+
+/* form labels with blue icons */
+.form-label {
+    font-weight: 600;
+    color: #1f3a5f;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+}
+
+    .form-label i {
+        color: #0d6efd;
+        font-size: 1.1rem;
+    }
+
+.form-control {
+    border-radius: 1.2rem;
+    padding: 0.75rem 1.2rem;
+    border: 1px solid #dfe6f0;
+    background-color: #ffffff;
+    transition: all 0.2s ease;
+    font-size: 0.95rem;
+    color: #1e2f41;
+}
+
+    .form-control:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 4px rgba(13, 110, 253, 0.2);
+        outline: none;
+        background-color: #fff;
+    }
+
+/* invalid feedback styling for confirm password */
+.invalid-feedback-custom {
+    width: 100%;
+    margin-top: 0.35rem;
+    font-size: 0.8rem;
+    color: #dc3545;
+    display: none;
+}
+
+.is-invalid-custom {
+    border-color: #dc3545;
+    background-image: none;
+}
+
+.btn-register {
+    background: #0d6efd;
+    border: none;
+    padding: 0.8rem 1rem;
+    font-weight: 600;
+    font-size: 1rem;
+    border-radius: 3rem;
+    transition: all 0.2s ease-in-out;
+    box-shadow: 0 6px 14px rgba(13, 110, 253, 0.25);
+    color: white;
+    width: 100%;
+    letter-spacing: 0.3px;
+}
+
+    .btn-register:hover {
+        background: #0b5ed7;
+        transform: translateY(-2px);
+        box-shadow: 0 12px 22px -8px rgba(13, 110, 253, 0.45);
+    }
+
+    .btn-register:active {
+        transform: translateY(1px);
+    }
+
+.login-link {
+    color: #0d6efd;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+    .login-link:hover {
+        color: #084298;
+        text-decoration: underline;
+    }
+
+hr {
+    background-color: #e2edff;
+    opacity: 0.7;
+    margin: 1.5rem 0 1rem;
+}
+
+.signin-prompt {
+    font-size: 0.9rem;
+    color: #3d5775;
+}
+
+.text-muted-small {
+    font-size: 0.7rem;
+}

@@ -18,7 +18,7 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Shared
             this._leaveType = leaveType;
             RuleFor(p => p.StartDate).LessThan(p => p.EndDate)
                                    .WithMessage("{PropertyName} must be before {ComparisonName}");
-            RuleFor(p => p.EndDate).LessThan(p => p.StartDate)
+            RuleFor(p => p.EndDate).GreaterThan(p => p.StartDate)
                                    .WithMessage("{PropertyName} must be after {ComparisonName}");
             RuleFor(p => p.LeaveTypeId).NotNull()
                                    .GreaterThan(0)

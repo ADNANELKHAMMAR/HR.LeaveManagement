@@ -6,7 +6,7 @@ namespace HR.LeaveManagement.Domain
     public class LeaveRequest :BaseEntity
     {
         //[ForeignKey("RequestingEmployeeId")]
-        ////public Employee RequestingEmployee { get; set; }
+        //public Employee RequestingEmployee { get; set; }
         //public string RequestingEmployeeId { get; set; }
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }

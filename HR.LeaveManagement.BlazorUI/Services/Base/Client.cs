@@ -4,7 +4,7 @@
     {
         public HttpClient httpClient
         {
-            get { return httpClient; }
+            get { return _httpClient; }
         }
     }
 }

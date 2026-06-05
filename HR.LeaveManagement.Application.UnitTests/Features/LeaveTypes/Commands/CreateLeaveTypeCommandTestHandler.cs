@@ -32,7 +32,7 @@ namespace HR.LeaveManagement.Application.UnitTests.Features.LeaveTypes.Commands
         [Fact] 
         private async Task CreateLeaveTypeTest()
         {
-            var handler = new CreateLeaveTypeCommandHandler(_MockRepo.Object, _mapper, _appLogger.Object);
+            var handler = new CreateLeaveTypeCommandHandler(_MockRepo.Object, _mapper);
             var request = new CreateLeaveTypeCommand() { DefaultDays = 5, Name = "TestSick" };
             var result =await  handler.Handle(request, CancellationToken.None);
             Assert.NotNull(result);

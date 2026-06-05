@@ -1,0 +1,14 @@
+﻿@page "/Logout"
+@using HR.LeaveManagement.BlazorUI.Contracts
+@inject IAuthenticationService authService
+@inject NavigationManager navManager
+<h3>logout</h3>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        await authService.Logout();
+        navManager.NavigateTo("/Login");
+
+    }
+}

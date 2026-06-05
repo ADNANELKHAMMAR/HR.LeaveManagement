@@ -1,39 +1,182 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
+@* HR Leave Management System - Navigation Menu *@
+
+<div class="top-row ps-3 navbar navbar-dark bg-primary">
     <div class="container-fluid">
-        <a class="navbar-brand" href="">HR.LeaveManagement.BlazorUI</a>
+        <a class="navbar-brand text-white" href="">
+            <i class="bi bi-building me-2"></i>
+            HR Leave Management
+        </a>
         <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
             <span class="navbar-toggler-icon"></span>
         </button>
     </div>
 </div>
 
-<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
-    <nav class="flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="leavetypes/">
-                <span class="oi oi-list-rich" aria-hidden="true"></span> Leave Types
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="weather">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Weather
-            </NavLink>
-        </div>
+<div class="sidebar nav-scrollable @NavMenuCssClass bg-dark text-white">
+    <div class="sidebar-header p-4 border-bottom border-secondary">
+        <h5 class="mb-0 d-flex align-items-center text-white">
+            <i class="bi bi-building fs-4 me-2"></i>
+            <span class="fw-bold">HR System</span>
+        </h5>
+    </div>
+    
+    <nav class="nav flex-column px-3">
+        <NavLink class="nav-link sidebar-link d-flex align-items-center py-2" href="" Match="NavLinkMatch.All">
+            <i class="bi bi-house-door-fill fs-5 me-3"></i>
+            <span>Dashboard</span>
+        </NavLink>
+
+        <AuthorizeView>
+            <Authorized>
+                <div class="sidebar-user mt-4 px-3 py-3 bg-secondary rounded">
+                    <div class="d-flex align-items-center">
+                        <div class="user-avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px; font-size: 18px; font-weight: bold;">
+                            @Credintail
+                        </div>
+                        <div>
+                            <strong class="d-block text-white">@UserName</strong>
+                            <small class="text-muted">
+                                @UserRole
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="sidebar-divider my-4 mx-3 text-secondary" />
+
+                <div class="nav-item mb-2">
+                    <div class="nav-link text-uppercase sidebar-heading text-muted">
+                        <small class="fw-bold">Leave Management</small>
+                    </div>
+                </div>
+
+                <NavLink class="nav-link sidebar-link d-flex align-items-center py-2 mb-1" href="leavetypes/">
+                    <i class="bi bi-calendar2-range fs-5 me-3"></i>
+                    <span>Leave Types</span>
+                </NavLink>
+
+                <AuthorizeView Roles="Administrator" Context="adminContext">
+                    <NavLink class="nav-link sidebar-link d-flex align-items-center py-2 mb-1" href="leaveRequests/">
+                        <i class="bi bi-calendar-check fs-5 me-3"></i>
+                        <span>Manage Requests</span>
+                    </NavLink>
+                </AuthorizeView>
+
+                <AuthorizeView Roles="Employee" Context="employeeContext">
+                    <NavLink class="nav-link sidebar-link d-flex align-items-center py-2 mb-1" href="leaveRequests/Employeeindex">
+                        <i class="bi bi-calendar3 fs-5 me-3"></i>
+                        <span>My Leave Requests</span>
+                    </NavLink>
+                </AuthorizeView>
+
+                <div class="nav-item mt-4 mb-2">
+                    <div class="nav-link text-uppercase sidebar-heading text-muted">
+                        <small class="fw-bold">Quick Actions</small>
+                    </div>
+                </div>
+
+                <NavLink class="nav-link sidebar-link d-flex align-items-center py-2 mb-1" href="leaverequests/create/">
+                    <i class="bi bi-plus-circle fs-5 me-3"></i>
+                    <span>Request Leave</span>
+                </NavLink>
+
+                <!-- Logout -->
+                <div class="mt-auto pt-4">
+                    <hr class="sidebar-divider mx-3 text-secondary" />
+                    <NavLink class="nav-link sidebar-link logout-link d-flex align-items-center py-2 text-danger" href="users/logout">
+                        <i class="bi bi-box-arrow-right fs-5 me-3"></i>
+                        <span>Logout</span>
+                    </NavLink>
+                </div>
+            </Authorized>
+
+            <NotAuthorized>
+                <div class="nav-item mt-4 mb-2">
+                    <div class="nav-link text-uppercase sidebar-heading text-muted">
+                        <small class="fw-bold">Authentication</small>
+                    </div>
+                </div>
+
+                <NavLink class="nav-link sidebar-link d-flex align-items-center py-2 mb-1" href="login">
+                    <i class="bi bi-box-arrow-in-right fs-5 me-3"></i>
+                    <span>Login</span>
+                </NavLink>
+
+                <NavLink class="nav-link sidebar-link d-flex align-items-center py-2 mb-1" href="register">
+                    <i class="bi bi-person-plus-fill fs-5 me-3"></i>
+                    <span>Register</span>
+                </NavLink>
+            </NotAuthorized>
+        </AuthorizeView>
     </nav>
 </div>
 
 @code {
+    [Inject]
+    private AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
+
     private bool collapseNavMenu = true;
 
     private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+    private string UserName { get; set; } = string.Empty;
+    private string UserRole { get; set; } = string.Empty;
+    private string Credintail { get; set; } = string.Empty;
 
     private void ToggleNavMenu()
     {
         collapseNavMenu = !collapseNavMenu;
+    }
+
+    private async Task<string> GetUsername()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        return user?.Identity?.Name ?? "Unknown";
+    }
+
+    private async Task<string> GetUserInitial()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (string.IsNullOrEmpty(user?.Identity?.Name))
+        {
+            return "?";
+        }
+
+        var name = user.Identity.Name;
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return "?";
+        }
+
+        return name.Substring(0, 1).ToUpper();
+    }
+
+    private async Task<string> GetUserRole()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user?.IsInRole("Administrator") == true)
+        {
+            return "Administrator";
+        }
+        else if (user?.IsInRole("Manager") == true)
+        {
+            return "Manager";
+        }
+        else
+        {
+            return "Employee";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        UserName = await GetUsername();
+        UserRole = await GetUserRole();
+        Credintail = await GetUserInitial();
     }
 }

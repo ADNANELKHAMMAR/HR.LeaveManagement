@@ -13,7 +13,7 @@ namespace HR.LeaveManagement.Persistence.Repositories
         public async Task AddAllocations(List<LeaveAllocation> allocations)
         {
             await _dbContext.leaveAllocations.AddRangeAsync(allocations);
-            await _dbContext.SaveChangesAsync();
+            //await _dbContext.SaveChangesAsync();
         }
 
         public async Task<bool> AllocationExists(string UserId, int LeaveTypeId, int Period)

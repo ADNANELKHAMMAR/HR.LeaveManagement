@@ -9,5 +9,6 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Queries.GetAllLea
 {
     public class GetAllLeaveRequestsQuery : IRequest<List<LeaveRequestListDto>> 
     {
+        public bool isLoggedUser {  get; set; }
     }
 }

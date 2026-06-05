@@ -1,0 +1,32 @@
+﻿@page "/Leavetypes/edit/{id:int}"
+@attribute [Authorize]
+<h3>Edit</h3>
+@if(!string.IsNullOrEmpty(Message))
+{
+    <div class="@classB">
+        @Message
+    </div>
+}
+<EditForm Model="@Model" OnValidSubmit="EditLeaveType">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="form-group">
+        <label class="control-label">Name</label>
+        <InputText id="Name" class="form-control" @bind-Value="@Model.Name"></InputText>
+        <ValidationMessage For="@(() => Model.Name)" />
+    </div>
+
+    <div class="form-group">
+        <label class="form-control">Default Days</label>
+        <InputNumber id="defaultDays" class="form-control" @bind-Value="@Model.DefaultDays"></InputNumber>
+        <ValidationMessage For="@(() => Model.DefaultDays)" />
+    </div>
+
+    <div class="form-group">
+        <input type="submit" value="Edit Leave Type" class="btn btn-primary" />
+    </div>
+</EditForm>
+
+
+

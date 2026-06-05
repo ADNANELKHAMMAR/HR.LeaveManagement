@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using HR.LeaveManagement.Application.Contracts;
 using HR.LeaveManagement.Application.Contracts.Logging;
 using HR.LeaveManagement.Application.Contracts.Persistence;
 using HR.LeaveManagement.Application.Exceptions;
@@ -11,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace HR.LeaveManagement.Application.Features.LeaveType.Commands.UpdateLeaveType
 {
-    public class UpdateLeaveTypeCommandHandler : IRequestHandler<UpdateLeaveTypeCommand, Unit>
+    public class UpdateLeaveTypeCommandHandler : IRequestHandler<UpdateLeaveTypeCommand, Unit>, ICommande
     {
         private readonly ILeaveTypeRepository _leaveTypeRepository;
         private readonly IMapper _mapper;
@@ -28,9 +29,11 @@ namespace HR.LeaveManagement.Application.Features.LeaveType.Commands.UpdateLeave
         {
             var validator = new UpdateLeaveTypeCommandValidator(_leaveTypeRepository);
             var validationResult = await validator.ValidateAsync(request);
-            if(!validationResult.IsValid)
+            StringBuilder ValidationErrors = new StringBuilder();
+            if (!validationResult.IsValid)
             {
-                _logger.LogWarning("validation errors while checking {0}", nameof(LeaveType));
+                // _logger.LogWarning("validation errors while checking {0}", nameof(LeaveType));
+                 _logger.LogWarning(validationResult.Errors.First().ErrorMessage+ " {0}", nameof(LeaveType));
                 throw new BadRequestException("leave type invalid", validationResult);
             }
 

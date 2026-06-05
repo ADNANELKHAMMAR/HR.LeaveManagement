@@ -20,12 +20,13 @@ namespace HR.LeaveManagement.Application.Features.LeaveType.Commands.UpdateLeave
                             .MustAsync(async(int Id,CancellationToken token) =>
                             {
                                 return await _leaveTypeRepository.GetByIdAsync(Id) != null;
-                            }).WithMessage("Invalid Id: Leave type does not exist."); 
+                            }).WithMessage("Invalid Id: Leave type does not exist.");
+            RuleFor(x => x.DefaultDays).GreaterThan(0);
             RuleFor(x => x.Name).NotEmpty().WithMessage("{propertyName} is required")
                                 .NotNull()
                                 .MaximumLength(20).WithMessage("{propertyName} with max length of 20");
-            RuleFor(x => x).MustAsync(LeaveTypeNameUnique)
-                           .WithMessage("a leavetype with this name already exists");
+            //RuleFor(x => x).MustAsync(LeaveTypeNameUnique)
+            //               .WithMessage("a leavetype with this name already exists");
 
         }
         private async Task<bool> LeaveTypeNameUnique(UpdateLeaveTypeCommand updateLeaveType, CancellationToken token)

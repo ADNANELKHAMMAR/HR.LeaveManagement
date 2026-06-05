@@ -1,4 +1,5 @@
 ﻿using AutoMapper.Internal;
+using FluentValidation;
 using HR.LeaveManagement.API.Models;
 using HR.LeaveManagement.Application.Exceptions;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -9,10 +10,12 @@ namespace HR.LeaveManagement.API.Middleware
     public class ExceptionMiddleware
     {
         private readonly RequestDelegate _next;
+        private readonly ILogger<ExceptionMiddleware> _logger;
 
-        public ExceptionMiddleware(RequestDelegate next)
+        public ExceptionMiddleware(RequestDelegate next , ILogger<ExceptionMiddleware> logger)
         {
             this._next = next;
+            _logger = logger;
         }
         public async Task InvokeAsync(HttpContext httpContext)
         {
@@ -54,6 +57,20 @@ namespace HR.LeaveManagement.API.Middleware
                         Type = nameof(NotFoundException)
                     };
                     break;
+                case ValidationException validationEx:
+                    statusCode = HttpStatusCode.BadRequest;
+                    Problem = new CustomProblemDetails
+                    {
+                        Title = "Validation failed",
+                        Status = (int)statusCode,
+                        Type = nameof(ValidationException),
+                        Errors = validationEx.Errors
+                            .GroupBy(e => e.PropertyName)
+                            .ToDictionary(
+                                g => g.Key,
+                                g => g.Select(e => e.ErrorMessage).ToArray())
+                    };
+                    break;
                 default:
                     Problem = new CustomProblemDetails
                     {
@@ -62,8 +79,10 @@ namespace HR.LeaveManagement.API.Middleware
                         Detail = ex.StackTrace,
                         Type = nameof(HttpStatusCode.InternalServerError)
                     };
-                    break;
+                break;
+                
             }
+            _logger.LogError(ex, "Unhandled exception");
             httpContext.Response.StatusCode = (int)statusCode;
             await httpContext.Response.WriteAsJsonAsync(Problem);
         }

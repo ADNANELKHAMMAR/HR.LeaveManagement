@@ -1,0 +1,23 @@
+﻿@inherits LayoutComponentBase
+
+<div class="login-centered">
+    <div class="login-card-wrapper">
+        @Body
+    </div>
+</div>
+
+<style>
+    .login-centered {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        background: linear-gradient(145deg, #eef5ff, #d3e3fc);
+        padding: 1.5rem;
+    }
+
+    .login-card-wrapper {
+        width: 100%;
+        max-width: 460px;
+    }
+</style>

@@ -1,0 +1,65 @@
+﻿@page "/leaveRequests/userIndex" 
+@if(string.IsNullOrEmpty(Message))
+{
+    <div class="alert alert-danger">
+        @Message
+    </div>
+}
+<h3>employee Index</h3>
+<h1>Leave Request Log</h1>
+<hr />
+<table id="tblData" class="table">
+    <thead>
+        <tr>
+            <th>Employee Name</th>
+            <th>Start Date</th>
+            <th>End Date</th>
+            <th>LeaveType</th>
+            <th>Date requested</th>
+            <th>Approval status</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in model.LeaveRequests)
+        {
+            <tr>
+                <td>@item.Employee.FirstName @item.Employee.LastName</td>
+                <td>@item.StartDate</td>
+                <td>@item.EndDate</td>
+                <td>@item.LeaveType.Name</td>
+                <td>@item.DateRequested</td>
+                <td>
+                    @if (item.Cancelled)
+                    {
+                        <span class="badge bg-secondary">Cancelled</span>
+                    }
+                    else if (item.Approved == true)
+                    {
+                        <span class="badge bg-success">Approved</span>
+                    }
+
+                    else if (item.Approved == false)
+                    {
+                        <span class="badge bg-danger">Rejected</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-warning">Pending</span>
+                    }
+
+                </td>
+                <td>
+                    @if (!item.Cancelled)
+                    {
+                        <button class="btn btn-outline-primary " @onclick="(()=> CancelRequestAsync(item.Id))">
+                            <i class="fa fa-file"></i>Cancel  request
+                        </button>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+
+</table>
+
+

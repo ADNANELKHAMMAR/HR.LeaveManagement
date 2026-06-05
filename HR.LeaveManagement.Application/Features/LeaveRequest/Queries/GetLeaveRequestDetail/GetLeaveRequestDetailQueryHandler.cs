@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using HR.LeaveManagement.Application.Contracts.Identity;
 using HR.LeaveManagement.Application.Contracts.Persistence;
 using HR.LeaveManagement.Application.Exceptions;
 using MediatR;
@@ -14,11 +15,13 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Queries.GetLeaveR
     {
         private readonly ILeaveRequestRepository _requestRepository;
         private readonly IMapper _mapper;
+        private readonly IUserService _userService;
 
-        public GetLeaveRequestDetailQueryHandler(ILeaveRequestRepository requestRepository, IMapper mapper)
+        public GetLeaveRequestDetailQueryHandler(ILeaveRequestRepository requestRepository, IMapper mapper, IUserService userService)
         {
             this._requestRepository = requestRepository;
             this._mapper = mapper;
+            _userService = userService;
         }
         public async Task<LeaveRequestDetailDto> Handle(GetLeaveRequestDetailQuery request, CancellationToken cancellationToken)
         {
@@ -27,7 +30,9 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Queries.GetLeaveR
             {
                 throw new NotFoundException(nameof(LeaveRequest),request.id);
             }
-            return _mapper.Map<LeaveRequestDetailDto>(LeaveRequest);
+            var LeaveRequestDto = _mapper.Map<LeaveRequestDetailDto>(LeaveRequest);
+            LeaveRequestDto.employee = await _userService.GetEmployee(LeaveRequest.RequestingEmployeeId);
+            return LeaveRequestDto;
         }
     }
 }

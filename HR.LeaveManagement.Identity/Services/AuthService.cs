@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Microsoft.IdentityModel.Tokens;
+using HR.LeaveManagement.Application.Models;
 
 namespace HR.LeaveManagement.Identity.Services
 {
@@ -22,35 +23,39 @@ namespace HR.LeaveManagement.Identity.Services
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly JwtSettings _jwtSettings;
 
-        public AuthService(UserManager<ApplicationUser> userManager, 
-                           SignInManager<ApplicationUser> signInManager, 
-                           IOptions<JwtSettings>jwtSettings)
+        public AuthService(UserManager<ApplicationUser> userManager,
+                           SignInManager<ApplicationUser> signInManager,
+                           IOptions<JwtSettings> jwtSettings)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _jwtSettings = jwtSettings.Value;
         }
 
-        public async Task<AuthResponse> Login(AuthRequest request)
+        public async Task<Result<AuthResponse>> Login(AuthRequest request)
         {
             var user = await _userManager.FindByEmailAsync(request.Email);
             if (user == null)
             {
-                throw new NotFoundException($"User with {request.Email} not found", request.Email);
+                return new Result<AuthResponse> { ErrorMessage = $"User with {request.Email} not found", IsSuccess = false };
             }
             var result = await _signInManager.CheckPasswordSignInAsync(user, request.Password, false);
-            if(!result.Succeeded)
+            if (!result.Succeeded)
             {
-                throw new BadRequestException($"Credentials for {request.Email} aren't valid .");
+                return new Result<AuthResponse> { ErrorMessage = $"Credentials for {request.Email} aren't valid .", IsSuccess = false };
             }
 
             JwtSecurityToken jwtSecurityToken = await GenerateToken(user);
-            return new AuthResponse
+            return new Result<AuthResponse>
             {
-                Id = user.Id,
-                Token = new JwtSecurityTokenHandler().WriteToken(jwtSecurityToken),
-                Email = user.Email,
-                UserName = user.UserName
+                IsSuccess = true,
+                Data = new AuthResponse
+                {
+                    Id = user.Id,
+                    Token = new JwtSecurityTokenHandler().WriteToken(jwtSecurityToken),
+                    Email = user.Email,
+                    UserName = user.UserName
+                },
             };
         }
 
@@ -58,7 +63,7 @@ namespace HR.LeaveManagement.Identity.Services
         {
             var userClaims = await _userManager.GetClaimsAsync(user);
             var roles = await _userManager.GetRolesAsync(user);
-            var roleClaim = roles.Select(q=> new Claim(ClaimTypes.Role,q)).ToList();
+            var roleClaim = roles.Select(q => new Claim(ClaimTypes.Role, q)).ToList();
 
             var claims = new[]
             {
@@ -71,17 +76,17 @@ namespace HR.LeaveManagement.Identity.Services
             .Union(roleClaim);
 
             var symmetricSecurityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.Key));
-            var signingCredentials = new SigningCredentials(symmetricSecurityKey,SecurityAlgorithms.HmacSha256);
+            var signingCredentials = new SigningCredentials(symmetricSecurityKey, SecurityAlgorithms.HmacSha256);
             var jwtSecurityToken = new JwtSecurityToken(
                 issuer: _jwtSettings.Issuer,
                 audience: _jwtSettings.Audience,
                 claims = claims,
                 expires: DateTime.Now.AddMinutes(_jwtSettings.DurationInMinutes),
-                signingCredentials:signingCredentials);
+                signingCredentials: signingCredentials);
             return jwtSecurityToken;
         }
 
-        public async Task<RegistrationResponse> Register(RegistrationRequest request)
+        public async Task<Result<RegistrationResponse>> Register(RegistrationRequest request)
         {
             var user = new ApplicationUser
             {
@@ -95,7 +100,7 @@ namespace HR.LeaveManagement.Identity.Services
             if (result.Succeeded)
             {
                 await _userManager.AddToRoleAsync(user, "Employee");
-                return new RegistrationResponse { UserId = user.Id };
+                return new Result<RegistrationResponse>{ Data =new RegistrationResponse { UserId = user.Id },IsSuccess = true};
             }
             else
             {
@@ -104,7 +109,8 @@ namespace HR.LeaveManagement.Identity.Services
                 {
                     str.AppendFormat("•{0}", err.Description);
                 }
-                throw new BadRequestException($"{str}");
+                return new Result<RegistrationResponse> { IsSuccess = false,ErrorMessage = str.ToString() };
+                //throw new BadRequestException($"{str}");
             }
         }
     }

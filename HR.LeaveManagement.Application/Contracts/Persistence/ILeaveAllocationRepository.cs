@@ -10,5 +10,6 @@ namespace HR.LeaveManagement.Application.Contracts.Persistence
         Task<bool> AllocationExists(string UserId , int LeaveTypeId ,int Period);
         Task AddAllocations(List<LeaveAllocation> allocations);
         Task<LeaveAllocation> GetUserAllocation(string UserId, int LeaveTypeId);
+        Task<LeaveAllocation> GetUserAllocationThisYear(string UserId, int LeaveTypeId, int year);
     }
 }

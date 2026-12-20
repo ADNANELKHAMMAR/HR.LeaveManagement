@@ -16,10 +16,9 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Shared
         public BaseLeaveRequestValidator(ILeaveTypeRepository leaveType)
         {
             this._leaveType = leaveType;
-            RuleFor(p => p.StartDate).LessThan(p => p.EndDate)
-                                   .WithMessage("{PropertyName} must be before {ComparisonName}");
-            RuleFor(p => p.EndDate).GreaterThan(p => p.StartDate)
-                                   .WithMessage("{PropertyName} must be after {ComparisonName}");
+            // A one-day leave has the same start and end date, so equal dates are allowed.
+            RuleFor(p => p.EndDate).Must((request, endDate) => endDate.Date >= request.StartDate.Date)
+                                   .WithMessage("The last day must be on or after the first day.");
             RuleFor(p => p.LeaveTypeId).NotNull()
                                    .GreaterThan(0)
                                    .MustAsync(LeaveTypeMustExist)

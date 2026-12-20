@@ -1,29 +1,42 @@
 ﻿@page "/leavetypes/create/"
 @attribute [Authorize(Roles = "Administrator")]
-<h3>Create Leave Type</h3>
-@if (string.IsNullOrEmpty(Message) == false)
-{
-    <div class="alert alert-danger">
-        @Message
+
+<PageTitle>New leave type · HR Leave</PageTitle>
+
+<a class="back-link" href="leavetypes"><i class="bi bi-arrow-left"></i>Leave types</a>
+<div class="page-header">
+    <div>
+        <h1>New leave type</h1>
+        <p class="page-subtitle">For example Annual leave, Sick leave or Parental leave.</p>
     </div>
-}
-<div class="container">
-    <EditForm Model="@Model" OnValidSubmit="@CreateLeaveType">
-        <div class="form-group">
-            <label class="control-label">Name</label>
-            <InputText id="Name" class="form-control" @bind-Value="@Model.Name"></InputText>
-            <ValidationMessage For="@(() => Model.Name)" />
-        </div>
-
-        <div class="form-group">
-            <label class="form-control"  >Default Days</label>
-            <InputNumber id="defaultDays"  class="form-control" @bind-Value="@Model.DefaultDays"></InputNumber>
-            <ValidationMessage For="@(() => Model.DefaultDays)" />
-        </div>
-
-        <div class="form-group">
-            <input type="submit" value="Create" class="btn btn-primary" />
-        </div> 
-    </EditForm>
 </div>
 
+<div class="panel panel-narrow">
+    <div class="panel-body">
+        @if (!string.IsNullOrEmpty(Message))
+        {
+            <div class="alert alert-danger"><i class="bi bi-exclamation-circle"></i><span>@Message</span></div>
+        }
+        <EditForm Model="@Model" OnValidSubmit="@CreateLeaveType">
+            <DataAnnotationsValidator />
+
+            <div class="mb-3">
+                <label class="form-label" for="Name">Name</label>
+                <InputText id="Name" class="form-control" @bind-Value="@Model.Name" placeholder="e.g. Annual leave" />
+                <ValidationMessage For="@(() => Model.Name)" />
+            </div>
+
+            <div class="mb-1">
+                <label class="form-label" for="defaultDays">Default number of days</label>
+                <InputNumber id="defaultDays" class="form-control" style="max-width:200px" @bind-Value="@Model.DefaultDays" />
+                <div class="form-hint">Used when you allocate this leave type to all employees for a year.</div>
+                <ValidationMessage For="@(() => Model.DefaultDays)" />
+            </div>
+
+            <div class="form-actions">
+                <a href="leavetypes" class="btn btn-light">Cancel</a>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i>Create leave type</button>
+            </div>
+        </EditForm>
+    </div>
+</div>

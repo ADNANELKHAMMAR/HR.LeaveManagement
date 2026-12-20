@@ -1,11 +1,44 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Navigation
 
-<div class="page">
-    @* <NavMenu /> *@
-    <SideBar />
-    <main class="main-content">
-        <article class="content">
-            @Body
-        </article>
-    </main>
+<div class="app-shell">
+    <SideBar Open="sidebarOpen" />
+    <div class="sidebar-backdrop @(sidebarOpen ? "open" : "")" @onclick="CloseSidebar"></div>
+
+    <div class="app-main">
+        <header class="app-topbar">
+            <button class="btn-icon btn" title="Open menu" @onclick="ToggleSidebar">
+                <i class="bi bi-list fs-4"></i>
+            </button>
+            <span class="fw-bold">HR Leave</span>
+        </header>
+
+        <main class="app-content">
+            <ErrorBoundary>
+                @Body
+            </ErrorBoundary>
+        </main>
+    </div>
 </div>
+
+@code {
+    private bool sidebarOpen;
+
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+    private void ToggleSidebar() => sidebarOpen = !sidebarOpen;
+    private void CloseSidebar() => sidebarOpen = false;
+
+    // Close the mobile menu after the user picks a page.
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        if (sidebarOpen)
+        {
+            sidebarOpen = false;
+            InvokeAsync(StateHasChanged);
+        }
+    }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+}

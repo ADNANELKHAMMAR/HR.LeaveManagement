@@ -17,7 +17,8 @@ namespace Application.Models.Identity
         public string FirstName { get; set; }
         [Required]
         public string LastName { get; set; }
+        public string Role { get; set; }
         
-        
+        public string FullName => $"{FirstName} {LastName}";
     }
 }

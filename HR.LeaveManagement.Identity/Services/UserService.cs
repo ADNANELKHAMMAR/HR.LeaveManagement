@@ -48,5 +48,28 @@ namespace HR.LeaveManagement.Identity.Services
                 LastName = user.LastName
             }).ToList();
         }
+
+        public async Task<List<Employee>> GetAllUsersWithRoles()
+        {
+            var users = _userManager.Users.ToList();
+            var result = new List<Employee>();
+            
+            foreach (var user in users)
+            {
+                var roles = await _userManager.GetRolesAsync(user);
+                var role = roles.FirstOrDefault() ?? "Employee";
+                
+                result.Add(new Employee
+                {
+                    Id = user.Id,
+                    Email = user.Email,
+                    FirstName = user.FirstName,
+                    LastName = user.LastName,
+                    Role = role
+                });
+            }
+            
+            return result;
+        }
     }
 }

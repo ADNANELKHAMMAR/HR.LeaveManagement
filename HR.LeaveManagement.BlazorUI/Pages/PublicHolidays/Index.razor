@@ -1,0 +1,407 @@
+@page "/publicholidays"
+@using HR.LeaveManagement.BlazorUI.Contracts
+@using HR.LeaveManagement.BlazorUI.Helpers
+@using HR.LeaveManagement.BlazorUI.Models
+@using System.Globalization
+@attribute [Authorize(Roles = "Administrator")]
+@inject IPublicHolidayService HolidayService
+@inject IJSRuntime JS
+
+<PageTitle>Public holidays · HR Leave</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Public holidays</h1>
+        <p class="page-subtitle">Days off for everyone. Leave requests don't count them as working days.</p>
+    </div>
+    <div class="page-actions">
+        <div class="year-stepper" role="group" aria-label="Year">
+            <button class="btn-icon" title="Previous year" @onclick="() => ChangeYear(year - 1)" disabled="@isBusy"><i class="bi bi-chevron-left"></i></button>
+            <span class="year-label" id="holidayYear">@year</span>
+            <button class="btn-icon" title="Next year" @onclick="() => ChangeYear(year + 1)" disabled="@isBusy"><i class="bi bi-chevron-right"></i></button>
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert @(messageIsError ? "alert-danger" : "alert-success")">
+        <i class="bi @(messageIsError ? "bi-exclamation-circle" : "bi-check-circle")"></i>
+        <span class="flex-grow-1">@message</span>
+        <button type="button" class="btn-close" @onclick="() => message = string.Empty"></button>
+    </div>
+}
+
+@if (isLoading)
+{
+    <div class="panel"><div class="loading-state"><span class="spinner-border spinner-border-sm"></span> Loading @year holidays…</div></div>
+}
+else
+{
+    <div class="stat-grid">
+        <div class="stat-card">
+            <div class="stat-icon tone-violet"><i class="bi bi-calendar2-heart"></i></div>
+            <div>
+                <div class="stat-label">Holidays in @year</div>
+                <div class="stat-value">@rows.Count</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon tone-green"><i class="bi bi-briefcase"></i></div>
+            <div>
+                <div class="stat-label">On working days</div>
+                <div class="stat-value">@rows.Count(r => !LeaveDays.IsWeekend(r.Date))<small>days off</small></div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon tone-slate"><i class="bi bi-cup-hot"></i></div>
+            <div>
+                <div class="stat-label">On a weekend</div>
+                <div class="stat-value">@rows.Count(r => LeaveDays.IsWeekend(r.Date))<small>no effect</small></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="holiday-layout">
+        <div class="panel holiday-list">
+            <div class="panel-header">
+                <h2 class="panel-title">Holidays in @year</h2>
+                <div class="d-flex gap-2 flex-wrap">
+                    <button class="btn btn-light btn-sm" @onclick="AddStandard" disabled="@isBusy" title="Add the standard French public holidays for @year">
+                        <i class="bi bi-stars"></i>Add standard holidays
+                    </button>
+                    <button class="btn btn-light btn-sm" @onclick="() => AddRow(null)" disabled="@isBusy"><i class="bi bi-plus-lg"></i>Add a day</button>
+                </div>
+            </div>
+
+            @if (!rows.Any())
+            {
+                <div class="empty-state">
+                    <div class="empty-icon"><i class="bi bi-calendar2-x"></i></div>
+                    <h3>No public holidays for @year yet</h3>
+                    <p>Start from the standard list and adjust it, or add days one by one. You can also click a day in the calendar.</p>
+                    <div class="d-flex gap-2 justify-content-center mt-3">
+                        <button class="btn btn-primary" @onclick="AddStandard"><i class="bi bi-stars"></i>Start from the standard list</button>
+                        <button class="btn btn-light" @onclick="() => AddRow(null)"><i class="bi bi-plus-lg"></i>Add a day</button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-modern holiday-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 11rem">Date</th>
+                                <th>Name</th>
+                                <th class="cell-actions"><span class="visually-hidden">Remove</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in rows.OrderBy(r => r.Date))
+                            {
+                                var problem = Problem(row);
+                                <tr @key="row.Key" class="@(row.Key == highlighted ? "row-highlight" : "")">
+                                    <td>
+                                        <input type="date" class="form-control form-control-sm @(problem is { Field: "date" } ? "invalid" : "")"
+                                               value="@row.Date.ToString("yyyy-MM-dd")" min="@($"{year}-01-01")" max="@($"{year}-12-31")"
+                                               @onchange="e => SetDate(row, e.Value?.ToString())" aria-label="Date" />
+                                        <div class="cell-muted mt-1">
+                                            @row.Date.ToString("dddd", CultureInfo.InvariantCulture)
+                                            @if (LeaveDays.IsWeekend(row.Date))
+                                            {
+                                                <span class="tag ms-1" title="Falls on a weekend, so it doesn't change any leave count">weekend</span>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm @(problem is { Field: "name" } ? "invalid" : "")" maxlength="100"
+                                               placeholder="e.g. Company day" @bind="row.Name" @bind:event="oninput" @ref="row.NameInput" aria-label="Name" />
+                                        @if (problem != null)
+                                        {
+                                            <div class="validation-message">@problem.Value.Text</div>
+                                        }
+                                    </td>
+                                    <td class="cell-actions">
+                                        <button class="btn btn-icon danger" title="Remove" @onclick="() => RemoveRow(row)"><i class="bi bi-trash"></i></button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            <div class="holiday-savebar @(IsDirty ? "dirty" : "")">
+                <span class="savebar-status">
+                    @if (IsDirty)
+                    {
+                        <i class="bi bi-pencil-square"></i><span>Unsaved changes</span>
+                    }
+                    else
+                    {
+                        <i class="bi bi-check2-circle"></i><span>All changes saved</span>
+                    }
+                </span>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-light" @onclick="Discard" disabled="@(!IsDirty || isBusy)">Discard</button>
+                    <button class="btn btn-primary" id="saveHolidays" @onclick="Save" disabled="@(!IsDirty || isBusy)">
+                        @if (isBusy)
+                        {
+                            <span class="spinner-border spinner-border-sm"></span><span>Saving…</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-check-lg"></i><span>Save @year</span>
+                        }
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel year-calendar-panel">
+            <div class="panel-header">
+                <h2 class="panel-title">@year at a glance</h2>
+                <div class="calendar-legend">
+                    <span><i class="legend-dot holiday"></i>Holiday</span>
+                    <span><i class="legend-dot weekend"></i>Weekend</span>
+                </div>
+            </div>
+            <div class="panel-body">
+                <p class="form-hint mt-0 mb-3">Click a day to add it as a holiday, or click a holiday to find it in the list.</p>
+                <div class="year-calendar">
+                    @for (var m = 1; m <= 12; m++)
+                    {
+                        var first = new DateTime(year, m, 1);
+                        var offset = ((int)first.DayOfWeek + 6) % 7;   // Monday first
+                        <div class="month">
+                            <div class="month-name">@first.ToString("MMMM", CultureInfo.InvariantCulture)</div>
+                            <div class="month-grid">
+                                @foreach (var d in new[] { "M", "T", "W", "T", "F", "S", "S" })
+                                {
+                                    <span class="dow">@d</span>
+                                }
+                                @for (var i = 0; i < offset; i++)
+                                {
+                                    <span></span>
+                                }
+                                @for (var day = first; day.Month == m; day = day.AddDays(1))
+                                {
+                                    var date = day;
+                                    var holiday = rows.FirstOrDefault(r => r.Date == date);
+                                    <button type="button"
+                                            class="day @(LeaveDays.IsWeekend(date) ? "weekend" : "") @(holiday != null ? "holiday" : "") @(date == DateTime.Today ? "today" : "")"
+                                            title="@(holiday != null ? $"{date:d MMM}: {(string.IsNullOrWhiteSpace(holiday.Name) ? "(no name yet)" : holiday.Name)}" : $"{date:ddd d MMM} – click to add")"
+                                            @onclick="() => CalendarClick(date)">
+                                        @date.Day
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private sealed class Row
+    {
+        public Guid Key { get; } = Guid.NewGuid();
+        public DateTime Date { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public ElementReference NameInput { get; set; }
+    }
+
+    private int year = DateTime.Today.Year;
+    private List<Row> rows = new();
+    private string savedSignature = string.Empty;
+    private bool isLoading = true;
+    private bool isBusy;
+    private string message = string.Empty;
+    private bool messageIsError;
+    private Guid? highlighted;
+    private Row? focusNext;
+
+    private bool IsDirty => Signature() != savedSignature;
+
+    private string Signature() =>
+        string.Join("|", rows.OrderBy(r => r.Date).Select(r => $"{r.Date:yyyyMMdd}:{r.Name.Trim()}"));
+
+    protected override async Task OnInitializedAsync() => await LoadYear();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusNext != null)
+        {
+            var row = focusNext;
+            focusNext = null;
+            try { await row.NameInput.FocusAsync(); } catch (InvalidOperationException) { }
+        }
+    }
+
+    private async Task LoadYear()
+    {
+        isLoading = true;
+        highlighted = null;
+        try
+        {
+            var list = await HolidayService.GetYear(year);
+            rows = list.Select(h => new Row { Date = h.Date, Name = h.Name }).ToList();
+            savedSignature = Signature();
+        }
+        catch (Exception)
+        {
+            rows = new();
+            savedSignature = Signature();
+            Show("We couldn't load the holidays. Check that the API is running.", true);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task ChangeYear(int newYear)
+    {
+        if (IsDirty && !await JS.InvokeAsync<bool>("confirm", $"You have unsaved changes for {year}. Leave without saving?"))
+        {
+            return;
+        }
+        year = newYear;
+        message = string.Empty;
+        await LoadYear();
+    }
+
+    private async Task AddStandard()
+    {
+        isBusy = true;
+        try
+        {
+            var standard = await HolidayService.GetStandard(year);
+            var added = 0;
+            foreach (var h in standard.Where(h => rows.All(r => r.Date != h.Date)))
+            {
+                rows.Add(new Row { Date = h.Date, Name = h.Name });
+                added++;
+            }
+            Show(added == 0
+                ? "All the standard holidays are already in the list."
+                : $"Added {added} standard holiday(s). Review them, then save {year}.", false);
+        }
+        catch (Exception)
+        {
+            Show("We couldn't load the standard holidays.", true);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private void AddRow(DateTime? date)
+    {
+        // Default to the first free working day: today if it's this year, otherwise 1 January.
+        var day = date ?? (DateTime.Today.Year == year ? DateTime.Today : new DateTime(year, 1, 1));
+        if (date == null)
+        {
+            while (day.Year == year && (LeaveDays.IsWeekend(day) || rows.Any(r => r.Date == day)))
+            {
+                day = day.AddDays(1);
+            }
+            if (day.Year != year)
+            {
+                day = new DateTime(year, 1, 1);
+            }
+        }
+
+        var row = new Row { Date = day };
+        rows.Add(row);
+        highlighted = row.Key;
+        focusNext = row;
+    }
+
+    private void CalendarClick(DateTime date)
+    {
+        var existing = rows.FirstOrDefault(r => r.Date == date);
+        if (existing != null)
+        {
+            highlighted = existing.Key;
+            focusNext = existing;
+            return;
+        }
+        AddRow(date);
+    }
+
+    private void SetDate(Row row, string? value)
+    {
+        if (DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+        {
+            row.Date = date.Date;
+            highlighted = row.Key;
+        }
+    }
+
+    private void RemoveRow(Row row)
+    {
+        rows.Remove(row);
+        if (highlighted == row.Key)
+        {
+            highlighted = null;
+        }
+    }
+
+    private async Task Discard() => await LoadYear();
+
+    // The first thing wrong with a row, if anything (same rules as the API).
+    private (string Field, string Text)? Problem(Row row)
+    {
+        if (row.Date.Year != year)
+        {
+            return ("date", $"Pick a date in {year}.");
+        }
+        if (rows.Count(r => r.Date == row.Date) > 1)
+        {
+            return ("date", "Another holiday is on this day.");
+        }
+        if (string.IsNullOrWhiteSpace(row.Name))
+        {
+            return ("name", "Give this holiday a name.");
+        }
+        return null;
+    }
+
+    private async Task Save()
+    {
+        var problems = rows.Count(r => Problem(r) != null);
+        if (problems > 0)
+        {
+            Show($"Fix the {problems} highlighted holiday(s) before saving.", true);
+            return;
+        }
+
+        isBusy = true;
+        var response = await HolidayService.SaveYear(year,
+            rows.OrderBy(r => r.Date).Select(r => new PublicHolidayVM { Date = r.Date, Name = r.Name.Trim() }).ToList());
+        isBusy = false;
+
+        if (response.Success)
+        {
+            foreach (var r in rows) r.Name = r.Name.Trim();
+            savedSignature = Signature();
+            highlighted = null;
+            Show($"Saved {rows.Count} public holiday(s) for {year}. New leave counts use them from now on.", false);
+        }
+        else
+        {
+            Show(response.Message, true);
+        }
+    }
+
+    private void Show(string text, bool isError)
+    {
+        message = text;
+        messageIsError = isError;
+    }
+}

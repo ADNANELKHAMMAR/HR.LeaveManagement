@@ -1,0 +1,10 @@
+@* Leave request status: cancelled wins, then the approval decision. *@
+<span class="status-pill @CssClass">@Label</span>
+
+@code {
+    [Parameter] public bool? Approved { get; set; }
+    [Parameter] public bool Cancelled { get; set; }
+
+    private string Label => Cancelled ? "Cancelled" : Approved switch { true => "Approved", false => "Rejected", _ => "Pending" };
+    private string CssClass => "status-" + Label.ToLowerInvariant();
+}

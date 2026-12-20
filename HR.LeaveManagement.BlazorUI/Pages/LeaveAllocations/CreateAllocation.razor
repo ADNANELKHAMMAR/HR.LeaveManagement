@@ -1,0 +1,197 @@
+@page "/leaveallocations/create"
+@attribute [Authorize(Roles = "Administrator")]
+
+<PageTitle>New allocation · HR Leave</PageTitle>
+
+<a class="back-link" href="leaveallocations"><i class="bi bi-arrow-left"></i>Allocations</a>
+<div class="page-header">
+    <div>
+        <h1>New allocation</h1>
+        <p class="page-subtitle">Give leave days to one employee, or to several at once.</p>
+    </div>
+    <div class="segmented">
+        <button class="@(activeTab == "individual" ? "active" : "")" @onclick='() => SetActiveTab("individual")'><i class="bi bi-person me-1"></i>One employee</button>
+        <button class="@(activeTab == "bulk" ? "active" : "")" @onclick='() => SetActiveTab("bulk")'><i class="bi bi-people me-1"></i>Several employees</button>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger"><i class="bi bi-exclamation-circle"></i><span>@errorMessage</span></div>
+}
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="alert alert-success"><i class="bi bi-check-circle"></i><span>@successMessage</span></div>
+}
+
+@if (isLoading)
+{
+    <div class="loading-state"><span class="spinner-border spinner-border-sm"></span> Loading employees and leave types…</div>
+}
+else if (activeTab == "individual")
+{
+    <div class="panel panel-narrow">
+        <div class="panel-body">
+            <div class="mb-3">
+                <label for="individualEmployee" class="form-label">Employee</label>
+                <select class="form-select" id="individualEmployee" @bind="individualAllocation.EmployeeId">
+                    <option value="">Choose an employee…</option>
+                    @foreach (var employee in employees.OrderBy(e => e.FullName))
+                    {
+                        <option value="@employee.Id">@employee.FullName · @employee.Email</option>
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label for="individualLeaveType" class="form-label">Leave type</label>
+                <select class="form-select" id="individualLeaveType" @bind="individualAllocation.LeaveTypeId">
+                    <option value="0">Choose a leave type…</option>
+                    @foreach (var leaveType in leaveTypes)
+                    {
+                        <option value="@leaveType.Id">@leaveType.Name (default @leaveType.DefaultDays days)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label for="individualDays" class="form-label">Number of days</label>
+                    <input type="number" class="form-control" id="individualDays" @bind="individualAllocation.NumberOfDays" min="1" max="365">
+                </div>
+                <div class="col-sm-6">
+                    <label for="individualPeriod" class="form-label">Year</label>
+                    <input type="number" class="form-control" id="individualPeriod" @bind="individualAllocation.Period" min="2000" max="2100">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button class="btn btn-light" @onclick="Cancel">Cancel</button>
+                <button class="btn btn-primary" @onclick="CreateIndividualAllocation" disabled="@isCreating">
+                    @if (isCreating)
+                    {
+                        <span class="spinner-border spinner-border-sm"></span><span>Creating…</span>
+                    }
+                    else
+                    {
+                        <i class="bi bi-check-lg"></i><span>Create allocation</span>
+                    }
+                </button>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="panel mb-4">
+        <div class="panel-body">
+            <div class="row g-3">
+                <div class="col-md-5">
+                    <label for="bulkLeaveType" class="form-label">Leave type</label>
+                    <select class="form-select" id="bulkLeaveType" value="@bulkAllocation.LeaveTypeId" @onchange="OnBulkLeaveTypeChanged">
+                        <option value="0">Choose a leave type…</option>
+                        @foreach (var leaveType in leaveTypes)
+                        {
+                            <option value="@leaveType.Id">@leaveType.Name (default @leaveType.DefaultDays days)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="bulkPeriod" class="form-label">Year</label>
+                    <input type="number" class="form-control" id="bulkPeriod" @bind="bulkAllocation.Period" min="2000" max="2100">
+                </div>
+                <div class="col-md-4">
+                    <label for="bulkDays" class="form-label">Days for everyone selected</label>
+                    <div class="input-group">
+                        <input type="number" class="form-control" id="bulkDays" @bind="bulkDays" min="1" max="365">
+                        <button class="btn btn-light" type="button" @onclick="ApplyDaysToSelected">Apply</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <div class="toolbar">
+                <div class="search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="text" class="form-control" placeholder="Search employees" @bind="employeeSearchTerm" @bind:event="oninput" @bind:after="FilterEmployees">
+                </div>
+                <div class="segmented">
+                    <button class="@(roleFilter == "" ? "active" : "")" @onclick='() => SetRoleFilter("")'>All roles</button>
+                    @foreach (var role in availableRoles)
+                    {
+                        <button class="@(roleFilter == role ? "active" : "")" @onclick="() => SetRoleFilter(role)">@role</button>
+                    }
+                </div>
+            </div>
+            <span class="text-muted small"><strong class="text-body">@selectedEmployeeCount</strong> selected</span>
+        </div>
+
+        @if (!filteredEmployees.Any())
+        {
+            <div class="empty-state">
+                <div class="empty-icon"><i class="bi bi-people"></i></div>
+                <h3>No employees match</h3>
+                <p>Try another name or role.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive" style="max-height: 460px; overflow-y: auto;">
+                <table class="table table-modern table-hover">
+                    <thead class="sticky-top">
+                        <tr>
+                            <th style="width:44px">
+                                <input class="form-check-input" type="checkbox" checked="@selectAllEmployees" @onchange="e => ToggleSelectAllEmployees((bool)e.Value!)" title="Select all shown">
+                            </th>
+                            <th>Employee</th>
+                            <th>Role</th>
+                            <th style="width:120px">Days</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var employee in filteredEmployees)
+                        {
+                            <tr>
+                                <td>
+                                    <input class="form-check-input" type="checkbox" checked="@employee.IsSelected" @onchange="e => { employee.IsSelected = (bool)e.Value!; UpdateSelectedCount(); }">
+                                </td>
+                                <td>
+                                    <div class="person">
+                                        <div class="avatar-circle">@employee.Initials</div>
+                                        <div class="min-w-0">
+                                            <div class="person-name">@employee.FullName</div>
+                                            <div class="person-meta">@employee.Email</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="tag">@employee.Role</span></td>
+                                <td>
+                                    <input type="number" class="form-control form-control-sm" @bind="employee.Days" min="1" max="365">
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <div class="panel-body border-top">
+            <div class="d-flex justify-content-end gap-2">
+                <button class="btn btn-light" @onclick="Cancel">Cancel</button>
+                <button class="btn btn-primary" @onclick="CreateBulkAllocation" disabled="@(selectedEmployeeCount == 0 || isCreating)">
+                    @if (isCreating)
+                    {
+                        <span class="spinner-border spinner-border-sm"></span><span>Creating…</span>
+                    }
+                    else
+                    {
+                        <i class="bi bi-check-lg"></i><span>Allocate to @selectedEmployeeCount employee(s)</span>
+                    }
+                </button>
+            </div>
+        </div>
+    </div>
+}

@@ -1,83 +1,46 @@
 ﻿@page "/login"
 @layout LoginLayout
 
-<div class="login-card">
-    <div class="card-body-custom">
+<PageTitle>Sign in · HR Leave</PageTitle>
 
-        <!-- Blue brand icon + title -->
-        <div class="text-center">
-            <div class="brand-icon mx-auto">
-                <i class="bi bi-shield-lock-fill"></i>
-            </div>
-            <h2>Welcome back</h2>
-            <div class="blue-accent-line mx-auto"></div>
-            <div class="welcome-text mx-auto mt-2" style="max-width: 280px;">
-                Sign in with your email to continue
-            </div>
+<div class="auth-card">
+    <div class="brand-mark"><i class="bi bi-calendar2-heart"></i></div>
+    <h1>Welcome back</h1>
+    <p class="auth-subtitle">Sign in to manage your leave.</p>
+
+    @if (!string.IsNullOrEmpty(Message))
+    {
+        <div class="alert alert-danger mb-3"><i class="bi bi-exclamation-circle"></i><span>@Message</span></div>
+    }
+
+    <EditForm Model="@Model" OnValidSubmit="HandleLogin">
+        <DataAnnotationsValidator />
+
+        <div class="mb-3">
+            <label for="userName" class="form-label">Email</label>
+            <InputText type="email" class="form-control" id="userName" @bind-Value="@Model.Email" placeholder="you@company.com" autocomplete="email" />
+            <ValidationMessage For="@(() => Model.Email)" />
         </div>
 
-        <!-- Login Form (prevent actual submit for demo, but ready to integrate) -->
-        <EditForm Model="@Model" OnValidSubmit="HandleLogin">
+        <div class="mb-4">
+            <label for="password" class="form-label">Password</label>
+            <InputText type="password" class="form-control" id="password" @bind-Value="@Model.Password" placeholder="••••••••" autocomplete="current-password" />
+            <ValidationMessage For="@(() => Model.Password)" />
+        </div>
 
-            <!-- Email field with blue icon inside label -->
-            <div class="mb-4">
-                <label for="userName" class="form-label">
-                    <i class="bi bi-envelope-fill"></i> Email address
-                </label>
-                <InputText type="email" class="form-control" id="userName" @bind-Value="@Model.Email"
-                           placeholder="hello@example.com" required autocomplete="email">
-                </InputText>
-                <div class="form-text text-muted small mt-1" style="font-size: 0.7rem;">
-                    We'll never share your email.
-                </div>
-            </div>
+        <button type="submit" class="btn btn-primary w-100 py-2" disabled="@isBusy">
+            @if (isBusy)
+            {
+                <span class="spinner-border spinner-border-sm"></span><span>Signing in…</span>
+            }
+            else
+            {
+                <span>Sign in</span>
+            }
+        </button>
+    </EditForm>
 
-            <!-- Password field with lock icon -->
-            <div class="mb-4">
-                <label for="password" class="form-label">
-                    <i class="bi bi-lock-fill"></i> Password
-                </label>
-                <InputText type="password" class="form-control" id="password"
-                           placeholder="••••••••" @bind-Value="@Model.Password" required>
-                           </InputText>
-                <ValidationMessage For="@(() => Model.Password)" />
-            </div>
-
-            <!-- Row: remember me + forgot password (blue links) -->
-            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-                <div class="form-check">
-                    <input class="form-check-input" type="checkbox" id="rememberCheck" checked>
-                    <label class="form-check-label" for="rememberCheck">
-                        Keep me signed in
-                    </label>
-                </div>
-                <a href="#" class="forgot-link" onclick="alert('📧 Password reset link would be sent (demo)')">Forgot password?</a>
-            </div>
-
-            <!-- Login button (primary blue) -->
-            <button type="submit" class="btn btn-login mb-4" value="Login">
-                <i class="bi bi-box-arrow-in-right me-2"></i> Sign in
-            </button>
-
-            <!-- Divider with subtle wording -->
-            <div class="text-center signup-prompt">
-                <span>Don't have an account?</span>
-                <a href="/register" class="register-link ms-1">Create account</a>
-            </div>
-
-            <!-- extra hint: blue-white synergy (demo info) -->
-            <div class="text-center mt-4">
-                <small class="text-muted" style="font-size: 0.7rem; background: #f8fbff; padding: 0.3rem 0.8rem; border-radius: 40px;">
-                    <i class="bi bi-droplet-fill text-primary me-1" style="font-size: 0.6rem;"></i> Blue & White · Secure Login
-                </small>
-            </div>
-        </EditForm>
+    <div class="auth-footer">
+        New here? <a href="register">Create an account</a>
     </div>
 </div>
-
-
-
-
-
-
-

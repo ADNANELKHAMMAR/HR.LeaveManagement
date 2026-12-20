@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using HR.LeaveManagement.Application.Contracts;
+using HR.LeaveManagement.Application.Contracts.DaysCalculation;
 using HR.LeaveManagement.Application.Contracts.Email;
 using HR.LeaveManagement.Application.Contracts.Persistence;
 using HR.LeaveManagement.Application.Exceptions;
@@ -14,18 +15,21 @@ using System.Threading.Tasks;
 namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.ChangeLeaveRequestApprovalCommand
 {
     public class ChangeLeaveRequestApprovalCommandHandler :
-        IRequestHandler<ChangeLeaveRequestApprovalCommand, Unit>, ICommande
+        IRequestHandler<ChangeLeaveRequestApprovalCommand, Unit>
     {
         private readonly ILeaveRequestRepository _leaveRequestRepository;
         private readonly IEmailSender _emailSender;
         private readonly ILeaveAllocationRepository _leaveAllocationRepository;
         private readonly IMapper _mapper;
+        private readonly ILeaveCalculator _leaveCalculator;
 
         public ChangeLeaveRequestApprovalCommandHandler(ILeaveRequestRepository requestRepository,
                                                 IEmailSender emailSender,
                                                 IMapper mapper,
-                                                ILeaveAllocationRepository leaveAllocationRepository)
+                                                ILeaveAllocationRepository leaveAllocationRepository,
+                                                ILeaveCalculator leaveCalculator)
         {
+            _leaveCalculator = leaveCalculator;
             _leaveRequestRepository = requestRepository;
             this._emailSender = emailSender;
             this._mapper = mapper;
@@ -38,16 +42,46 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.ChangeLe
             {
                 throw new NotFoundException(nameof(leaveRequest), request.Id);
             }
-            leaveRequest.Approved = request.Approved;
-            await _leaveRequestRepository.UpdateAsync(leaveRequest);
-            //if request was approved , update the employee's allocations
-            if(request.Approved)
+            if (leaveRequest.Cancelled)
             {
-                int daysRequested = (int)(leaveRequest.EndDate - leaveRequest.StartDate).TotalDays;
-                var allocation = await _leaveAllocationRepository.GetUserAllocation(leaveRequest.RequestingEmployeeId, leaveRequest.LeaveTypeId);
-                allocation.NumberOfDays -= daysRequested;
+                throw new BadRequestException("A cancelled leave request cannot be approved or rejected.");
+            }
+
+            var wasApproved = leaveRequest.Approved == true;
+            leaveRequest.Approved = request.Approved;
+
+            // Adjust the balance only when the approval state actually changes,
+            // using the same working-day count and allocation year as the validator.
+            if (request.Approved != wasApproved)
+            {
+                var allocation = await _leaveAllocationRepository.GetUserAllocationThisYear(
+                    leaveRequest.RequestingEmployeeId, leaveRequest.LeaveTypeId, leaveRequest.StartDate.Year);
+                if (allocation == null)
+                {
+                    throw new BadRequestException("The employee has no allocation for this leave type and year.");
+                }
+
+                if (request.Approved)
+                {
+                    var days = await _leaveCalculator.GetNetLeaveDaysAsync(leaveRequest.StartDate, leaveRequest.EndDate);
+                    if (days > allocation.NumberOfDays)
+                    {
+                        throw new BadRequestException("The employee does not have enough days left for this request.");
+                    }
+                    allocation.NumberOfDays -= days;
+                    leaveRequest.NumberOfDays = days;   // remembered, so undoing gives back exactly this
+                }
+                else
+                {
+                    // Un-approving: return what was taken (older requests didn't store it, so count again).
+                    allocation.NumberOfDays += leaveRequest.NumberOfDays
+                        ?? await _leaveCalculator.GetNetLeaveDaysAsync(leaveRequest.StartDate, leaveRequest.EndDate);
+                    leaveRequest.NumberOfDays = null;
+                }
                 await _leaveAllocationRepository.UpdateAsync(allocation);
             }
+
+            await _leaveRequestRepository.UpdateAsync(leaveRequest);
             try
             {
                 var Email = new EmailMessage

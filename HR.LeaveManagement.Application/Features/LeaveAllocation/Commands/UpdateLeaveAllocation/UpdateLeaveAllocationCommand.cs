@@ -1,4 +1,5 @@
-﻿using HR.LeaveManagement.Application.Features.LeaveType.Queries.GetAllLeaveType;
+﻿using HR.LeaveManagement.Application.Contracts;
+using HR.LeaveManagement.Application.Features.LeaveType.Queries.GetAllLeaveType;
 using MediatR;
 using System;
 using System.Collections.Generic;
@@ -8,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.UpdateLeaveAllocation
 {
-    public class UpdateLeaveAllocationCommand : IRequest<Unit>
+    public class UpdateLeaveAllocationCommand : IRequest<Unit>, ICommande
     {
         public int Id { get; set; }
         public int NumberOfDays { get; set; }

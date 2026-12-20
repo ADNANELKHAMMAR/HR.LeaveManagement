@@ -1,27 +1,42 @@
 ﻿<CascadingAuthenticationState>
     <Router AppAssembly="@typeof(App).Assembly">
         <Found Context="routeData">
-            <AuthorizeRouteView  RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
+            <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
                 <NotAuthorized>
-                    @if (context.User?.Identity?.IsAuthenticated == false)
+                    @if (context.User?.Identity?.IsAuthenticated != true)
                     {
-                        <RedirectToLogin/>;
+                        <RedirectToLogin />
                     }
                     else
                     {
-                                 <PageTitle>Not Authorized</PageTitle>
-                                 <LayoutView Layout="@typeof(MainLayout)">
-                                    <p role="alert">Sorry, you not allowed to see this page.</p>
-                                  </LayoutView>
+                        <PageTitle>Not authorized</PageTitle>
+                        <div class="panel">
+                            <div class="empty-state">
+                                <div class="empty-icon"><i class="bi bi-shield-lock"></i></div>
+                                <h3>You don't have access to this page</h3>
+                                <p>It's only available to administrators.</p>
+                                <a class="btn btn-primary" href="">Back to dashboard</a>
+                            </div>
+                        </div>
                     }
                 </NotAuthorized>
+                <Authorizing>
+                    <div class="loading-state"><span class="spinner-border spinner-border-sm"></span> Checking your session…</div>
+                </Authorizing>
             </AuthorizeRouteView>
             <FocusOnNavigate RouteData="@routeData" Selector="h1" />
         </Found>
         <NotFound>
-            <PageTitle>Not Found</PageTitle>
+            <PageTitle>Not found</PageTitle>
             <LayoutView Layout="@typeof(MainLayout)">
-                <p role="alert">Sorry, there's nothing at this address.</p>
+                <div class="panel">
+                    <div class="empty-state">
+                        <div class="empty-icon"><i class="bi bi-signpost-split"></i></div>
+                        <h3>Page not found</h3>
+                        <p>There's nothing at this address.</p>
+                        <a class="btn btn-primary" href="">Back to dashboard</a>
+                    </div>
+                </div>
             </LayoutView>
         </NotFound>
     </Router>

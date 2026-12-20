@@ -1,48 +1,51 @@
-using HR.LeaveManagement.BlazorUI.Contracts;
+﻿using HR.LeaveManagement.BlazorUI.Contracts;
 using HR.LeaveManagement.BlazorUI.Models.LeaveRequests;
+using HR.LeaveManagement.BlazorUI.Services.Base;
 using Microsoft.AspNetCore.Components;
 
 namespace HR.LeaveManagement.BlazorUI.Pages.LeaveRequests
 {
     public partial class Details
     {
-        [Inject]
-        ILeaveRequestService leaveRequestService {  get; set; }
-        [Inject]
-        NavigationManager navigationManager { get; set; }
-        [Parameter]
-        public int id { get; set; }
-        string ClassName;
-        string HeadingText;
-        public LeaveRequestVM Model { get;private set;} = new LeaveRequestVM();
+        [Inject] ILeaveRequestService leaveRequestService { get; set; } = default!;
+        [Inject] NavigationManager navigationManager { get; set; } = default!;
+        [Inject] IPublicHolidayService Holidays { get; set; } = default!;
+
+        [Parameter] public int id { get; set; }
+
+        public LeaveRequestVM? Model { get; private set; }
+        private string errorMessage = string.Empty;
+        private bool isSaving;
+
         protected override async Task OnParametersSetAsync()
         {
-            //We would move code from OnInitializedAsync here if we need to add button NEXT/PREVIOUS
-        }
-        protected override async  Task OnInitializedAsync()
-        {
             Model = await leaveRequestService.GetLeaveRequest(id);
-            if (Model.Approved == null)
+            if (Model != null)
             {
-                ClassName = "warning";
-                HeadingText = "Pending Approval";
-            }
-            else if (Model.Approved == true)
-            {
-                ClassName = "success";
-                HeadingText = "Approved";
-            }
-            else
-            {
-                ClassName = "danger";
-                HeadingText = "Rejected";
+                await Holidays.Load(new[] { Model.StartDate.Year, Model.EndDate.Year });
             }
         }
 
         async Task ChangeApproval(bool approvalStatus)
         {
-            await leaveRequestService.ApproveLeaveRequest(id, approvalStatus);
-            navigationManager.NavigateTo("/leaverequests/");
+            isSaving = true;
+            errorMessage = string.Empty;
+            try
+            {
+                await leaveRequestService.ApproveLeaveRequest(id, approvalStatus);
+                navigationManager.NavigateTo("/leaverequests/");
+            }
+            catch (ApiException ex)
+            {
+                // e.g. the employee no longer has enough days left
+                errorMessage = ex.StatusCode == 400
+                    ? "This request can't be approved: the employee may not have enough days left, or no allocation exists for that year."
+                    : "Something went wrong while saving the decision. Please try again.";
+            }
+            finally
+            {
+                isSaving = false;
+            }
         }
     }
 }

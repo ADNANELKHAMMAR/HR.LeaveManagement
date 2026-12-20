@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 namespace HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.DeleteLeaveAllocation
 {
     public class DeleteLeaveAllocationCommandHandler :
-        IRequestHandler<DeleteLeaveAllocationCommand, Unit>, ICommande
+        IRequestHandler<DeleteLeaveAllocationCommand, Unit>
     {
         private readonly ILeaveAllocationRepository _leaveAllocation;
 
@@ -23,7 +23,7 @@ namespace HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.Delet
         }
         public async Task<Unit> Handle(DeleteLeaveAllocationCommand request, CancellationToken cancellationToken)
         {
-            var leaveAllocation = await _leaveAllocation.GetByIdAsync(request.Id);
+            var leaveAllocation = await _leaveAllocation.GetByIdAsync(request.id);
             await _leaveAllocation.DeleteAsync(leaveAllocation);
             return Unit.Value;
         }

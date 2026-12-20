@@ -1,4 +1,5 @@
-﻿using MediatR;
+﻿using HR.LeaveManagement.Application.Contracts;
+using MediatR;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.DeleteLeaveRequestCommand
 {
-    public class DeleteLeaveRequestCommand : IRequest<Unit>
+    public class DeleteLeaveRequestCommand : IRequest<Unit>, ICommande
     {
         public int Id { get; set; }
     }

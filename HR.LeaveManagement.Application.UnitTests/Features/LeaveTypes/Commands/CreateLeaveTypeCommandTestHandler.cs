@@ -4,6 +4,7 @@ using HR.LeaveManagement.Application.Contracts.Persistence;
 using HR.LeaveManagement.Application.Features.LeaveType.Commands.CreateLeaveType;
 using HR.LeaveManagement.Application.MappingProfiles;
 using HR.LeaveManagement.Application.UnitTests.Mocks;
+using HR.LeaveManagement.Persistence.UnitOfWork;
 using Moq;
 using Shouldly;
 using System;
@@ -32,7 +33,7 @@ namespace HR.LeaveManagement.Application.UnitTests.Features.LeaveTypes.Commands
         [Fact] 
         private async Task CreateLeaveTypeTest()
         {
-            var handler = new CreateLeaveTypeCommandHandler(_MockRepo.Object, _mapper);
+            var handler = new CreateLeaveTypeCommandHandler(_MockRepo.Object, _mapper, new Mock<IUnitOfWork>().Object);
             var request = new CreateLeaveTypeCommand() { DefaultDays = 5, Name = "TestSick" };
             var result =await  handler.Handle(request, CancellationToken.None);
             Assert.NotNull(result);

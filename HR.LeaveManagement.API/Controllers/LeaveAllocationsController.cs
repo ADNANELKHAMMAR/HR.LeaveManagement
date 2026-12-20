@@ -2,7 +2,9 @@
 using HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.UpdateLeaveAllocation;
 using HR.LeaveManagement.Application.Features.LeaveAllocation.Queries.GetAllLeaveAllocations;
 using HR.LeaveManagement.Application.Features.LeaveAllocation.Queries.GetLeaveAllocationDetails;
-using HR.LeaveManagement.Application.Features.LeaveType.Commands.DeleteLeaveType;
+using HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.CreateBulkLeaveAllocation;
+using HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.CreateIndividualLeaveAllocation;
+using HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.DeleteLeaveAllocation;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -26,7 +28,7 @@ namespace HR.LeaveManagement.API.Controllers
         [HttpGet]
         public async Task<ActionResult<List<LeaveAllocationDto>>> Get(bool isLoggedInUser)
         {
-            var leaveAllocations = await _mediator.Send(new GetLeaveAllocationsQuery());
+            var leaveAllocations = await _mediator.Send(new GetLeaveAllocationsQuery { IsloggedIn = isLoggedInUser });
             return Ok(leaveAllocations);
         }
 
@@ -46,8 +48,34 @@ namespace HR.LeaveManagement.API.Controllers
         [ProducesDefaultResponseType]
         public async Task<ActionResult> Post( CreateLeaveAllocationCommand leaveAllocation)
         {
-            var Response = await _mediator.Send(leaveAllocation);
-            return CreatedAtAction(nameof(GetById),new { id = Response });
+            await _mediator.Send(leaveAllocation);
+            return StatusCode(StatusCodes.Status201Created);
+        }
+
+        // POST api/<LeaveAllocationsController>/individual
+        [HttpPost("individual")]
+        [Authorize(Roles = "Administrator")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesDefaultResponseType]
+        public async Task<ActionResult<int>> CreateIndividualAllocation([FromBody] CreateIndividualLeaveAllocationCommand command)
+        {
+            var allocationId = await _mediator.Send(command);
+            return CreatedAtAction(nameof(GetById), new { id = allocationId }, allocationId);
+        }
+
+        // POST api/<LeaveAllocationsController>/bulk
+        [HttpPost("bulk")]
+        [Authorize(Roles = "Administrator")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesDefaultResponseType]
+        public async Task<ActionResult<int>> CreateBulkAllocations([FromBody] CreateBulkLeaveAllocationCommand command)
+        {
+            var createdCount = await _mediator.Send(command);
+            return Ok(new { CreatedCount = createdCount });
         }
 
         // PUT api/<LeaveAllocationsController>/5
@@ -64,13 +92,14 @@ namespace HR.LeaveManagement.API.Controllers
 
         // DELETE api/<LeaveAllocationsController>/5
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Administrator")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesDefaultResponseType]
         public async Task<ActionResult> Delete(int id)
         {
-            await _mediator.Send(new DeleteLeaveTypeCommand { id = id });
+            await _mediator.Send(new DeleteLeaveAllocationCommand { id = id });
             return NoContent();
         }
     }

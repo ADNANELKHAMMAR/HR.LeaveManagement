@@ -1,0 +1,104 @@
+@page "/leaveallocations"
+@using HR.LeaveManagement.BlazorUI.Models.LeaveAllocations
+@attribute [Authorize(Roles = "Administrator")]
+
+<PageTitle>Allocations · HR Leave</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Leave allocations</h1>
+        <p class="page-subtitle">How many days each employee has left, per leave type and year.</p>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-primary" @onclick="CreateAllocation"><i class="bi bi-plus-lg"></i>New allocation</button>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert @(messageIsError ? "alert-danger" : "alert-success")">
+        <i class="bi @(messageIsError ? "bi-exclamation-circle" : "bi-check-circle")"></i>
+        <span class="flex-grow-1">@message</span>
+        <button type="button" class="btn-close" @onclick="() => message = string.Empty"></button>
+    </div>
+}
+
+<div class="panel">
+    <div class="panel-header">
+        <div class="toolbar">
+            <div class="search-box">
+                <i class="bi bi-search"></i>
+                <input type="text" class="form-control" placeholder="Search employee or type" @bind="searchTerm" @bind:event="oninput" />
+            </div>
+            <select class="form-select" style="width:auto" @bind="yearFilter">
+                <option value="0">All years</option>
+                @foreach (var year in years)
+                {
+                    <option value="@year">@year</option>
+                }
+            </select>
+        </div>
+        @if (!isLoading)
+        {
+            <span class="text-muted small">@Filtered.Count() allocation(s)</span>
+        }
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="loading-state"><span class="spinner-border spinner-border-sm"></span> Loading allocations…</div>
+    }
+    else if (!Filtered.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-pie-chart"></i></div>
+            <h3>@(leaveAllocations.Any() ? "No allocations match your filters" : "No allocations yet")</h3>
+            <p>@(leaveAllocations.Any() ? "Try another year or search term." : "Give employees leave days so they can start requesting time off.")</p>
+            @if (!leaveAllocations.Any())
+            {
+                <button class="btn btn-primary btn-sm" @onclick="CreateAllocation"><i class="bi bi-plus-lg"></i>New allocation</button>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-modern table-hover">
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Leave type</th>
+                        <th>Days left</th>
+                        <th>Year</th>
+                        <th class="cell-actions"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var allocation in Filtered)
+                    {
+                        var employee = EmployeeFor(allocation.EmployeeId);
+                        <tr>
+                            <td>
+                                <div class="person">
+                                    <div class="avatar-circle">@(employee?.Initials ?? "?")</div>
+                                    <div class="min-w-0">
+                                        <div class="person-name">@(employee?.FullName ?? "Unknown employee")</div>
+                                        <div class="person-meta">@(employee?.Email ?? allocation.EmployeeId)</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="tag tag-blue">@allocation.LeaveTypeName</span></td>
+                            <td><strong>@allocation.NumberOfDays</strong> <span class="cell-muted">days</span></td>
+                            <td class="cell-muted">@allocation.Period</td>
+                            <td class="cell-actions">
+                                <button class="btn btn-icon danger" title="Delete allocation" disabled="@(deletingId == allocation.Id)" @onclick="() => DeleteAllocation(allocation.Id)">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

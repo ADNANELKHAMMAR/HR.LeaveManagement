@@ -27,7 +27,7 @@ namespace HR.LeaveManagement.API.Controllers
         [HttpGet]
         public async Task<ActionResult<List<LeaveRequestListDto>>> GetAll(bool IsLoggedInUser = false)
         {
-            var leaveRequests = await _mediator.Send(new GetAllLeaveRequestsQuery());
+            var leaveRequests = await _mediator.Send(new GetAllLeaveRequestsQuery { isLoggedUser = IsLoggedInUser });
             return leaveRequests;
         }
 
@@ -46,7 +46,7 @@ namespace HR.LeaveManagement.API.Controllers
         public async Task<ActionResult> Post(CreateLeaveRequestCommand leaveRquest)
         {
             var id = await _mediator.Send(leaveRquest);
-            return CreatedAtAction(nameof(Get), new { id = id });
+            return CreatedAtAction(nameof(Get), new { id = id }, id);
         }
 
         // PUT api/<LeaveRequestController>/5

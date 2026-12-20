@@ -17,7 +17,7 @@ namespace HR.LeaveManagement.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.13")
+                .HasAnnotation("ProductVersion", "8.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -85,6 +85,9 @@ namespace HR.LeaveManagement.Persistence.Migrations
                     b.Property<int>("LeaveTypeId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("NumberOfDays")
+                        .HasColumnType("int");
+
                     b.Property<string>("RequestComments")
                         .HasColumnType("nvarchar(max)");
 
@@ -132,11 +135,41 @@ namespace HR.LeaveManagement.Persistence.Migrations
                         new
                         {
                             Id = 1,
-                            DateCreated = new DateTime(2025, 3, 12, 12, 19, 59, 862, DateTimeKind.Local).AddTicks(6761),
-                            DateModified = new DateTime(2025, 3, 12, 12, 19, 59, 862, DateTimeKind.Local).AddTicks(6824),
+                            DateCreated = new DateTime(2026, 12, 20, 19, 25, 54, 931, DateTimeKind.Local).AddTicks(2788),
+                            DateModified = new DateTime(2026, 12, 20, 19, 25, 54, 931, DateTimeKind.Local).AddTicks(2837),
                             DefaultDays = 10,
                             Name = "Vacation"
                         });
+                });
+
+            modelBuilder.Entity("HR.LeaveManagement.Domain.PublicHoliday", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("DateCreated")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DateModified")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Date")
+                        .IsUnique();
+
+                    b.ToTable("publicHolidays");
                 });
 
             modelBuilder.Entity("HR.LeaveManagement.Domain.LeaveAllocation", b =>

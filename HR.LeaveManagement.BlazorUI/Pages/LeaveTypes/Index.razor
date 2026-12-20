@@ -1,106 +1,96 @@
 @page "/leavetypes"
 @attribute [Authorize]
 
-<div class="container-fluid mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="text-primary"><i class="bi bi-calendar2-range me-2"></i>Leave Types Management</h2>
-        <AuthorizeView Roles="Administrator">
-            <button @onclick="CreateLeaveType" class="btn btn-primary btn-lg">
-                <i class="bi bi-plus-circle me-2"></i>Add Leave Type
-            </button>
-        </AuthorizeView>
+<PageTitle>Leave types · HR Leave</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Leave types</h1>
+        <p class="page-subtitle">The kinds of leave employees can request, and how many days each gives by default.</p>
+    </div>
+    <AuthorizeView Roles="Administrator">
+        <div class="page-actions">
+            <button @onclick="CreateLeaveType" class="btn btn-primary"><i class="bi bi-plus-lg"></i>Add leave type</button>
+        </div>
+    </AuthorizeView>
+</div>
+
+@if (!string.IsNullOrEmpty(Message))
+{
+    <div class="alert @(MessageIsError ? "alert-danger" : "alert-success")">
+        <i class="bi @(MessageIsError ? "bi-exclamation-circle" : "bi-check-circle")"></i>
+        <span class="flex-grow-1">@Message</span>
+        <button type="button" class="btn-close" @onclick="() => Message = string.Empty"></button>
+    </div>
+}
+
+<div class="panel">
+    <div class="panel-header">
+        <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="text" class="form-control" placeholder="Search leave types" @bind="searchTerm" @bind:event="oninput" />
+        </div>
+        @if (LeaveTypes != null)
+        {
+            <span class="text-muted small">@LeaveTypes.Count type(s)</span>
+        }
     </div>
 
-    @if (!string.IsNullOrEmpty(Message))
+    @if (LeaveTypes == null)
     {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            @Message
-            <button type="button" class="btn-close" @onclick="() => Message = string.Empty"></button>
+        <div class="loading-state"><span class="spinner-border spinner-border-sm"></span> Loading leave types…</div>
+    }
+    else if (!FilteredLeaveTypes.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-tags"></i></div>
+            <h3>@(LeaveTypes.Any() ? "No leave types match your search" : "No leave types yet")</h3>
+            <p>@(LeaveTypes.Any() ? "Try a different name." : "Add the first one to let employees request leave.")</p>
         </div>
     }
-
-    <div class="card shadow-sm">
-        <div class="card-header bg-white">
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="input-group">
-                        <span class="input-group-text"><i class="bi bi-search"></i></span>
-                        <input type="text" class="form-control" placeholder="Search leave types..." @bind="searchTerm" @bind:event="oninput" />
-                    </div>
-                </div>
-            </div>
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-modern table-hover">
+                <thead>
+                    <tr>
+                        <th>Leave type</th>
+                        <th>Default days</th>
+                        <AuthorizeView Roles="Administrator"><th class="cell-actions">Actions</th></AuthorizeView>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var leaveType in FilteredLeaveTypes)
+                    {
+                        <tr>
+                            <td>
+                                <div class="person">
+                                    <div class="stat-icon tone-violet" style="width:36px;height:36px;font-size:1rem"><i class="bi bi-calendar2-event"></i></div>
+                                    <div class="person-name">@leaveType.Name</div>
+                                </div>
+                            </td>
+                            <td><span class="tag">@leaveType.DefaultDays days</span></td>
+                            <AuthorizeView Roles="Administrator">
+                                <td class="cell-actions">
+                                    <button @onclick="() => AllocateLeaveType(leaveType)" class="btn btn-light btn-sm" title="Give every employee this year's default days">
+                                        <i class="bi bi-people"></i>Allocate to all
+                                    </button>
+                                    <button @onclick="() => EditLeaveType(leaveType.Id)" class="btn btn-icon" title="Edit"><i class="bi bi-pencil"></i></button>
+                                    <button @onclick="() => DeleteLeaveType(leaveType.Id)" class="btn btn-icon danger" title="Delete"><i class="bi bi-trash"></i></button>
+                                </td>
+                            </AuthorizeView>
+                        </tr>
+                    }
+                </tbody>
+            </table>
         </div>
-        <div class="card-body">
-            @if (LeaveTypes == null)
-            {
-                <div class="text-center py-5">
-                    <div class="spinner-border text-primary" role="status">
-                        <span class="visually-hidden">Loading...</span>
-                    </div>
-                    <p class="mt-2">Loading leave types...</p>
-                </div>
-            }
-            else if (!LeaveTypes.Any())
-            {
-                <div class="alert alert-info text-center">
-                    <i class="bi bi-info-circle me-2"></i>No leave types found
-                </div>
-            }
-            else
-            {
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle">
-                        <thead class="table-light">
-                            <tr>
-                                <th>ID</th>
-                                <th>Leave Type</th>
-                                <th>Default Days</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var leaveType in LeaveTypes.Where(lt => string.IsNullOrEmpty(searchTerm) ||
-                                  lt.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)))
-                            {
-                                <tr>
-                                    <td class="text-muted">#@leaveType.Id</td>
-                                    <td>
-                                        <div class="d-flex align-items-center">
-                                            <i class="bi bi-calendar2-event text-primary me-2"></i>
-                                            <span class="fw-medium">@leaveType.Name</span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span class="badge bg-info">@leaveType.DefaultDays days</span>
-                                    </td>
-                                    <td>
-                                        <div class="btn-group" role="group">
-                                            <button @onclick="() => DetailsLeaveType(leaveType.Id)" class="btn btn-sm btn-outline-info" title="View Details">
-                                                <i class="bi bi-eye"></i>
-                                            </button>
-                                            <AuthorizeView Roles="Administrator">
-                                                <button @onclick="() => AllocateLeaveType(leaveType.Id)" class="btn btn-sm btn-outline-success" title="Allocate">
-                                                    <i class="bi bi-person-plus"></i>
-                                                </button>
-                                                <button @onclick="() => EditLeaveType(leaveType.Id)" class="btn btn-sm btn-outline-warning" title="Edit">
-                                                    <i class="bi bi-pencil"></i>
-                                                </button>
-                                                <button @onclick="() => DeleteLeaveType(leaveType.Id)" class="btn btn-sm btn-outline-danger" title="Delete">
-                                                    <i class="bi bi-trash"></i>
-                                                </button>
-                                            </AuthorizeView>
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            }
-        </div>
-    </div>
+    }
 </div>
 
 @code {
     private string searchTerm = string.Empty;
+
+    private IEnumerable<HR.LeaveManagement.BlazorUI.Models.LeaveTypes.LeaveTypeVM> FilteredLeaveTypes =>
+        (LeaveTypes ?? new()).Where(lt => string.IsNullOrEmpty(searchTerm) ||
+                                          (lt.Name ?? "").Contains(searchTerm, StringComparison.OrdinalIgnoreCase));
 }

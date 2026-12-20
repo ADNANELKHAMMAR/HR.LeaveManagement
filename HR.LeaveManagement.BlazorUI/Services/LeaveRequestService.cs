@@ -61,9 +61,9 @@ namespace HR.LeaveManagement.BlazorUI.Services
             var model = new AdminLeaveRequestViewVM()
             {
                 TotalRequests = leaveRequests.Count,
-                ApprovedRequests  =leaveRequests.Count(r=>r.Approved ==true),
-                rejectedRequests  =leaveRequests.Count(r=>r.Approved ==false),
-                PendingRequests  =leaveRequests.Count(r=>r.Approved ==null),
+                ApprovedRequests = leaveRequests.Count(r => r.Approved == true && !r.Cancelled),
+                rejectedRequests = leaveRequests.Count(r => r.Approved == false && !r.Cancelled),
+                PendingRequests = leaveRequests.Count(r => r.Approved == null && !r.Cancelled),
                 LeaveRequests = leaverequestVms//_mapper.Map<List<LeaveRequestVM>>(leaveRequests)
             };
             return model;

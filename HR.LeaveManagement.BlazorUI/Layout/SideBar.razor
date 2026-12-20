@@ -1,54 +1,81 @@
-﻿<aside class="hr-sidebar">
-    <!-- Profile Header (From NavSide.PNG) -->
-    <div class="sidebar-profile">
-        <label for="avatar-upload" class="avatar-wrapper">
-            <img id="avatar-preview" src="~/img/default-avatar.jpg" alt="User Avatar" class="avatar-img" />
-            <div class="avatar-overlay">
-                <i class="bi bi-camera"></i>
+﻿@using System.Security.Claims
+
+<aside class="app-sidebar @(Open ? "open" : "")">
+    <a class="sidebar-brand" href="">
+        <span class="brand-mark"><i class="bi bi-calendar2-heart"></i></span>
+        <span>HR Leave</span>
+    </a>
+
+    <AuthorizeView>
+        <Authorized>
+            <div class="sidebar-user">
+                <div class="avatar-circle lg">@Initial(context.User)</div>
+                <div class="min-w-0">
+                    <div class="user-name">@(context.User.Identity?.Name ?? "User")</div>
+                    <div class="user-role">@(IsAdmin(context.User) ? "Administrator" : "Employee")</div>
+                </div>
             </div>
-        </label>
-        <input type="file" id="avatar-upload" accept="image/*" class="visually-hidden" />
 
-        <h3 class="user-name">Admin117</h3>
-        <span class="user-role">Employee</span>
-        <p class="user-department">Engineering Team</p>
-    </div>
+            <nav>
+                <NavLink class="sidebar-link" href="" Match="NavLinkMatch.All">
+                    <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+                </NavLink>
 
-    <!-- Cozy Navigation Links -->
-    <nav class="sidebar-nav">
-        <ul class="nav-list">
-            <li class="nav-item">
-                <a asp-controller="Dashboard" asp-action="Index" class="nav-link active text-decoration-none">
-                    <i class="bi bi-house-door fs-5 me-3"></i> Dashboard
-                </a>
-            </li>
-            <li class="nav-item">
-                <a asp-controller="Leave" asp-action="Apply" class="nav-link text-decoration-none">
-                    <i class="bi bi-calendar-plus fs-5 me-3"></i> Apply for leave
-                </a>
-            </li>
-            <li class="nav-item">
-                <a asp-controller="Leave" asp-action="History" class="nav-link text-decoration-none">
-                    <i class="bi bi-calendar3 fs-5 me-3"></i> Leave History
-                </a>
-            </li>
-            <li class="nav-item">
-                <a asp-controller="Leave" asp-action="Balance" class="nav-link text-decoration-none">
-                    <i class="bi bi-credit-card-2-front fs-5 me-3"></i> Leave Balances
-                </a>
-            </li>
-            <li class="nav-item">
-                <a asp-controller="Leave" asp-action="Manage" class="nav-link text-decoration-none">
-                    <i class="bi bi-calendar-check fs-5 me-3"></i> Manage Requests
-                </a>
-            </li>
-        </ul>
-    </nav>
+                <div class="sidebar-section">My leave</div>
+                <NavLink class="sidebar-link" href="leaverequests/create/">
+                    <i class="bi bi-calendar-plus"></i><span>Request leave</span>
+                </NavLink>
+                <NavLink class="sidebar-link" href="leaveRequests/userIndex">
+                    <i class="bi bi-clock-history"></i><span>My requests</span>
+                </NavLink>
+                <NavLink class="sidebar-link" href="leavetypes">
+                    <i class="bi bi-tags"></i><span>Leave types</span>
+                </NavLink>
 
-    <!-- Footer Logout Section (Pushed to bottom) -->
-    <div class="sidebar-footer">
-        <a href="/Logout" class="nav-link logout-link text-decoration-none">
-            <i class="bi bi-box-arrow-left fs-5 me-3"></i> Logout
-        </a>
-    </div>
+                @if (IsAdmin(context.User))
+                {
+                    <div class="sidebar-section">Administration</div>
+                    <NavLink class="sidebar-link" href="leaveRequests/" Match="NavLinkMatch.All">
+                        <i class="bi bi-inboxes"></i><span>Manage requests</span>
+                    </NavLink>
+                    <NavLink class="sidebar-link" href="leaveallocations">
+                        <i class="bi bi-pie-chart"></i><span>Allocations</span>
+                    </NavLink>
+                    <NavLink class="sidebar-link" href="publicholidays">
+                        <i class="bi bi-calendar2-week"></i><span>Public holidays</span>
+                    </NavLink>
+                }
+            </nav>
+
+            <div class="sidebar-footer">
+                <NavLink class="sidebar-link logout" href="Logout">
+                    <i class="bi bi-box-arrow-left"></i><span>Sign out</span>
+                </NavLink>
+            </div>
+        </Authorized>
+        <NotAuthorized>
+            <nav>
+                <NavLink class="sidebar-link" href="login">
+                    <i class="bi bi-box-arrow-in-right"></i><span>Sign in</span>
+                </NavLink>
+                <NavLink class="sidebar-link" href="register">
+                    <i class="bi bi-person-plus"></i><span>Create account</span>
+                </NavLink>
+            </nav>
+        </NotAuthorized>
+    </AuthorizeView>
 </aside>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+
+    // The token stores roles under the short "role" claim, so check both forms.
+    private static bool IsAdmin(ClaimsPrincipal user) =>
+        user.IsInRole("Administrator") || user.HasClaim("role", "Administrator");
+
+    private static string Initial(ClaimsPrincipal user)
+    {
+        var name = user.Identity?.Name;
+        return string.IsNullOrWhiteSpace(name) ? "?" : name[..1].ToUpperInvariant();
+    }
+}

@@ -1,23 +1,31 @@
-using HR.LeaveManagement.BlazorUI.Contracts;
+﻿using HR.LeaveManagement.BlazorUI.Contracts;
 using HR.LeaveManagement.BlazorUI.Models.LeaveRequests;
 using Microsoft.AspNetCore.Components;
-using System.Runtime.CompilerServices;
-using System.Xml.Serialization;
 
 namespace HR.LeaveManagement.BlazorUI.Pages.LeaveRequests
 {
     public partial class Index
     {
-        [Inject] ILeaveRequestService leaveRequestService { get; set; }
-        [Inject] NavigationManager navigationManager { get; set; }
+        [Inject] ILeaveRequestService leaveRequestService { get; set; } = default!;
+        [Inject] NavigationManager navigationManager { get; set; } = default!;
+        [Inject] IPublicHolidayService Holidays { get; set; } = default!;
+
         public AdminLeaveRequestViewVM model { get; set; } = new();
-        protected async override Task OnInitializedAsync()
+        private bool isLoading = true;
+
+        protected override async Task OnInitializedAsync()
         {
-            model = await leaveRequestService.GetAdminLeaveRequestList();
+            try
+            {
+                model = await leaveRequestService.GetAdminLeaveRequestList();
+                await Holidays.Load(model.LeaveRequests.SelectMany(r => new[] { r.StartDate.Year, r.EndDate.Year }));
+            }
+            finally
+            {
+                isLoading = false;
+            }
         }
-        void GoToDetails(int id)
-        {
-            navigationManager.NavigateTo($"/leaverequests/details/{id}");
-        }
+
+        void GoToDetails(int id) => navigationManager.NavigateTo($"/leaverequests/details/{id}");
     }
 }

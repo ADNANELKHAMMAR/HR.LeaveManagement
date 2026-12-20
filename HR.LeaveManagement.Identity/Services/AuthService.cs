@@ -96,7 +96,7 @@ namespace HR.LeaveManagement.Identity.Services
                 FirstName = request.FirstName,
                 EmailConfirmed = true
             };
-            var result = await _userManager.CreateAsync(user);
+            var result = await _userManager.CreateAsync(user, request.Password);
             if (result.Succeeded)
             {
                 await _userManager.AddToRoleAsync(user, "Employee");

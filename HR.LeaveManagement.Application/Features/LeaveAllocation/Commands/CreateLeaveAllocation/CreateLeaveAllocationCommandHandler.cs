@@ -16,7 +16,7 @@ using System.Windows.Input;
 
 namespace HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.CreateLeaveAllocation
 {
-    public class CreateLeaveAllocationCommandHandler : IRequestHandler<CreateLeaveAllocationCommand, Unit>,ICommande
+    public class CreateLeaveAllocationCommandHandler : IRequestHandler<CreateLeaveAllocationCommand, Unit>
     {
         private readonly ILeaveAllocationRepository _leaveAllocation;
         private readonly IMapper _mapper;
@@ -43,7 +43,8 @@ namespace HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.Creat
             //    _appLogger.LogWarning(validationResult.Errors.First().ErrorMessage);
             //    throw new BadRequestException("Invalid leave allocation Request", validationResult);
             //}
-            var leaveType = await _leaveType.GetByIdAsync(request.leaveTypeId);
+            var leaveType = await _leaveType.GetByIdAsync(request.leaveTypeId)
+                ?? throw new NotFoundException(nameof(Domain.LeaveType), request.leaveTypeId);
             //Get Employyes
             var employees = await _userService.GetEmployees();
             //Get Period
@@ -53,7 +54,7 @@ namespace HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.Creat
             foreach (var emp in employees)
             {
                 var allocationExist = await _leaveAllocation.AllocationExists(emp.Id, leaveType.Id, period);
-                if (allocationExist)
+                if (!allocationExist)
                 {
                     allocations.Add(new Domain.LeaveAllocation
                     {

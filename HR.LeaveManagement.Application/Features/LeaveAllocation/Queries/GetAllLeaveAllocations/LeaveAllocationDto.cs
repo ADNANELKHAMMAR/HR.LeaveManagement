@@ -10,6 +10,7 @@ namespace HR.LeaveManagement.Application.Features.LeaveAllocation.Queries.GetAll
     public class LeaveAllocationDto
     {
         public int Id { get; set; }
+        public string EmployeeId { get; set; } = string.Empty;
         public int NumberOfDays { get; set; }
         public LeaveTypeDto? LeaveType { get; set; }
         public int LeaveTypeId { get; set; }

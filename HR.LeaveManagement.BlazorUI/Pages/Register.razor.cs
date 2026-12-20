@@ -1,44 +1,71 @@
-using HR.LeaveManagement.BlazorUI.Contracts;
+﻿using HR.LeaveManagement.BlazorUI.Contracts;
 using HR.LeaveManagement.BlazorUI.Models;
+using HR.LeaveManagement.BlazorUI.Services.Base;
 using Microsoft.AspNetCore.Components;
-using Microsoft.JSInterop;
 
 namespace HR.LeaveManagement.BlazorUI.Pages
 {
     public partial class Register
     {
-        [Inject]
-        protected IJSRuntime JS { get; set; }
-        public RegisterVM Model { get; set; }
+        public RegisterVM Model { get; set; } = new();
+        [Inject] public NavigationManager NavigationManager { get; set; } = default!;
+        [Inject] private IAuthenticationService _authenticationService { get; set; } = default!;
 
-        public NavigationManager NavigationManager { get; set; }
-        public string Message { get; set; }
-        [Inject]
-        private IAuthenticationService _authenticationService { get; set; }
-        protected override void OnInitialized()
-        {
-            Model = new RegisterVM();
-        }
+        public string Message { get; set; } = string.Empty;
+        private bool isBusy;
 
-        private async Task HandleSubmit()
-        {
-            bool IsValid = await JS.InvokeAsync<bool>("registerValidation.validateForm");
-            if (!IsValid)
-                return;
-            await HandleRegister();
-        }
         protected async Task HandleRegister()
         {
-            var result = await _authenticationService.
-                RegisterAsync(Model.FirstName, Model.LastName, Model.Username, Model.Email, Model.Password);
-            if (result)
+            Message = string.Empty;
+            isBusy = true;
+            try
             {
-                NavigationManager.NavigateTo("/");
-                return;
+                var result = await _authenticationService.RegisterAsync(Model.FirstName, Model.LastName, Model.Username, Model.Email, Model.Password);
+                if (result)
+                {
+                    NavigationManager.NavigateTo("/login");
+                    return;
+                }
+                Message = "We couldn't create your account. Please check your details and try again.";
             }
-            else
-                Message = "something went wrong";
-            StateHasChanged();
+            catch (ApiException ex)
+            {
+                // The API explains why (e.g. email taken, password too weak) in the problem details.
+                Message = ReadReason(ex.Response)
+                          ?? "We couldn't create your account. The email or username may already be in use, or the password doesn't meet the requirements.";
+            }
+            catch (HttpRequestException)
+            {
+                Message = "We can't reach the server. Check that the API is running.";
+            }
+            finally
+            {
+                isBusy = false;
+            }
+        }
+
+        // Identity lists its reasons as "•reason one•reason two".
+        private static string? ReadReason(string? body)
+        {
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(body ?? "");
+                var root = doc.RootElement;
+                // Identity's own reasons (email taken, password rules)
+                if (root.TryGetProperty("detail", out var d) && d.ValueKind == System.Text.Json.JsonValueKind.String && d.GetString() is { Length: > 0 } detail)
+                {
+                    return string.Join(" ", detail.Split('•', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+                }
+                // Model validation errors: { "errors": { "Password": ["..."] } }
+                if (root.TryGetProperty("errors", out var errs) && errs.ValueKind == System.Text.Json.JsonValueKind.Object)
+                {
+                    var messages = errs.EnumerateObject().SelectMany(f => f.Value.EnumerateArray()).Select(m => m.GetString()).Where(m => !string.IsNullOrEmpty(m));
+                    var text = string.Join(" ", messages);
+                    if (text.Length > 0) return text;
+                }
+            }
+            catch (System.Text.Json.JsonException) { }
+            return null;
         }
     }
 }

@@ -1,4 +1,5 @@
-﻿using AutoMapper;
+﻿using HR.LeaveManagement.Persistence.UnitOfWork;
+using AutoMapper;
 using HR.LeaveManagement.Application.Contracts;
 using HR.LeaveManagement.Application.Contracts.Logging;
 using HR.LeaveManagement.Application.Contracts.Persistence;
@@ -14,14 +15,16 @@ using System.Threading.Tasks;
 
 namespace HR.LeaveManagement.Application.Features.LeaveType.Commands.CreateLeaveType
 {
-    public class CreateLeaveTypeCommandHandler : IRequestHandler<CreateLeaveTypeCommand, int>, ICommande
+    public class CreateLeaveTypeCommandHandler : IRequestHandler<CreateLeaveTypeCommand, int>
     {
         private readonly ILeaveTypeRepository _leaveTypeRepository;
         private readonly IMapper _mapper;
+        private readonly IUnitOfWork _unitOfWork;
         //private readonly IAppLogger<CreateLeaveTypeCommandHandler> _logger;
 
-        public CreateLeaveTypeCommandHandler(ILeaveTypeRepository leaveTypeRepository, IMapper mapper)
+        public CreateLeaveTypeCommandHandler(ILeaveTypeRepository leaveTypeRepository, IMapper mapper, IUnitOfWork unitOfWork)
         {
+            _unitOfWork = unitOfWork;
             _leaveTypeRepository = leaveTypeRepository;
             _mapper = mapper;
            // this._logger = logger;
@@ -41,7 +44,9 @@ namespace HR.LeaveManagement.Application.Features.LeaveType.Commands.CreateLeave
             //    throw new BadRequestException("Invalid LeaveType",validationResult);
             //}
             var leaveTypeToCreate = _mapper.Map<Domain.LeaveType>(request);
-             await _leaveTypeRepository.CreateAsync(leaveTypeToCreate);
+            await _leaveTypeRepository.CreateAsync(leaveTypeToCreate);
+            // Save now so the database assigns the new Id (the transaction behavior saves after the handler returns).
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
             return leaveTypeToCreate.Id;
 
         }

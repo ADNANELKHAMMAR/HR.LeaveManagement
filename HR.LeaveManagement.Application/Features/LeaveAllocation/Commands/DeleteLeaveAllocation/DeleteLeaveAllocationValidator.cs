@@ -16,7 +16,7 @@ namespace HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.Delet
         public DeleteLeaveAllocationValidator(ILeaveAllocationRepository allocationRepository)
         {
             _allocationRepository = allocationRepository;
-            RuleFor(p => p.Id).NotNull()
+            RuleFor(p => p.id).NotNull()
                               .MustAsync(LeaveAllocationMustExist)
                               .WithMessage("{PropertyName} must be present");
         }

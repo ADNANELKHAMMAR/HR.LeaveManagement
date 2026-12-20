@@ -1,40 +1,92 @@
 ﻿@page "/leaverequests/create/"
+@using HR.LeaveManagement.BlazorUI.Helpers
 @attribute [Authorize]
-<h3>Apply for leave</h3>
 
-<EditForm Model="@LeaveRequest" OnValidSubmit="HandleValidSubmit">
-    <DataAnnotationsValidator />
-    <ValidationSummary />
+<PageTitle>Request leave · HR Leave</PageTitle>
 
-    <div class="form-group">
-        <label for="startDate">Start Date</label>
-        <InputDate class="form-control" id="startDate" @bind-Value="LeaveRequest.StartDate" min="@_minDate" />
-        <ValidationMessage For="@(() => LeaveRequest.StartDate)" />
+<a class="back-link" href="leaveRequests/userIndex"><i class="bi bi-arrow-left"></i>My requests</a>
+<div class="page-header">
+    <div>
+        <h1>Request leave</h1>
+        <p class="page-subtitle">Pick your dates and the type of leave. Your manager will be asked to approve it.</p>
     </div>
+</div>
 
-    <div class="form-group">
-        <label for="endDate">End Date</label>
-        <InputDate class="form-control" id="endDate" @bind-Value="LeaveRequest.EndDate" min="@_minDate" />
-        <ValidationMessage For="@(() => LeaveRequest.EndDate)" />
+<div class="panel panel-narrow">
+    <div class="panel-body">
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger"><i class="bi bi-exclamation-circle"></i><span>@errorMessage</span></div>
+        }
+
+        <EditForm Model="@LeaveRequest" OnValidSubmit="HandleValidSubmit">
+            <DataAnnotationsValidator />
+
+            <div class="mb-3">
+                <label class="form-label" for="leaveType">Leave type</label>
+                <InputSelect class="form-select" id="leaveType" @bind-Value="LeaveRequest.LeaveTypeId">
+                    <option value="0">Choose a leave type…</option>
+                    @foreach (var leavetype in leaveTypeVMs)
+                    {
+                        <option value="@leavetype.Id">@leavetype.Name</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => LeaveRequest.LeaveTypeId)" />
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                    <label class="form-label" for="startDate">First day</label>
+                    <InputDate class="form-control" id="startDate" @bind-Value="LeaveRequest.StartDate" @bind-Value:after="OnDatesChanged" min="@_minDate" />
+                    <ValidationMessage For="@(() => LeaveRequest.StartDate)" />
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label" for="endDate">Last day</label>
+                    <InputDate class="form-control" id="endDate" @bind-Value="LeaveRequest.EndDate" @bind-Value:after="OnDatesChanged" min="@_minDate" />
+                    <ValidationMessage For="@(() => LeaveRequest.EndDate)" />
+                </div>
+            </div>
+
+            <div class="day-preview mb-3">
+                <i class="bi bi-calendar-range"></i>
+                @if (LeaveRequest.EndDate.Date < LeaveRequest.StartDate.Date)
+                {
+                    <span>The last day must be on or after the first day.</span>
+                }
+                else
+                {
+                    <span>
+                        <strong>@Holidays.WorkingDays(LeaveRequest.StartDate.Date, LeaveRequest.EndDate.Date) working day(s)</strong>
+                        — weekends and public holidays aren't counted.
+                        @if (HolidaysInRange.Any())
+                        {
+                            <span class="d-block mt-1 text-muted">
+                                Public holiday(s) in these dates: @string.Join(", ", HolidaysInRange.Select(h => $"{h.Name} ({h.Date:d MMM})"))
+                            </span>
+                        }
+                    </span>
+                }
+            </div>
+
+            <div class="mb-1">
+                <label class="form-label" for="comments">Comments <span class="text-muted fw-normal">(optional)</span></label>
+                <InputTextArea class="form-control" id="comments" rows="3" @bind-Value="LeaveRequest.RequestComments" maxlength="300" placeholder="Anything your manager should know" />
+                <ValidationMessage For="@(() => LeaveRequest.RequestComments)" />
+            </div>
+
+            <div class="form-actions">
+                <a href="leaveRequests/userIndex" class="btn btn-light">Cancel</a>
+                <button class="btn btn-primary" type="submit" disabled="@isSubmitting">
+                    @if (isSubmitting)
+                    {
+                        <span class="spinner-border spinner-border-sm"></span><span>Sending…</span>
+                    }
+                    else
+                    {
+                        <i class="bi bi-send"></i><span>Submit request</span>
+                    }
+                </button>
+            </div>
+        </EditForm>
     </div>
-
-    <div class="form-group">
-        <label for="leaveType">Leave Type</label>
-        <InputSelect class="form-control" id="leaveType" @bind-Value="LeaveRequest.LeaveTypeId">
-            <option >Select Leave Type</option>
-            @foreach(var leavetype in leaveTypeVMs)
-            {
-                <option value="@leavetype.Id">@leavetype.Name</option>
-            }
-        </InputSelect>
-        <ValidationMessage For="@(() => LeaveRequest.LeaveTypeId)" />
-    </div>
-
-    <div class="form-group">
-        <label for="comments">Comments</label>
-        <InputTextArea class="form-control" id="comments" @bind-Value="LeaveRequest.RequestComments" MaxLength="300" />
-        <ValidationMessage For="@(() => LeaveRequest.RequestComments)" />
-    </div>
-
-    <button class="btn btn-success" type="submit">Submit Request</button>
-</EditForm>
+</div>

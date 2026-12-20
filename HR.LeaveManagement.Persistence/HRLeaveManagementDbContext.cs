@@ -35,5 +35,6 @@ namespace HR.LeaveManagement.Persistence
         public DbSet<LeaveRequest> leaveRequests { get; set; }
         public DbSet<LeaveType> leaveTypes { get; set; }
         public DbSet<LeaveAllocation> leaveAllocations { get; set; }
+        public DbSet<PublicHoliday> publicHolidays { get; set; }
     }
 }

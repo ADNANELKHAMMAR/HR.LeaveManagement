@@ -22,6 +22,7 @@ namespace HR.LeaveManagement.Persistence
             services.AddScoped<ILeaveTypeRepository,LeaveTypeRepository>();
             services.AddScoped<ILeaveRequestRepository,LeaveRequestRepository>();
             services.AddScoped<ILeaveAllocationRepository,LeaveAllocationRepository>();
+            services.AddScoped<IPublicHolidayRepository, PublicHolidayRepository>();
             services.AddScoped<IUnitOfWork, UnitofWork>();
             return services;
         }

@@ -30,7 +30,7 @@ namespace HR.LeaveManagement.BlazorUI.Profiles
             CreateMap<UpdateLeaveRequestCommand, LeaveRequestVM>().ReverseMap();
             CreateMap<CancelLeaveRequestCommand, LeaveRequestVM>().ReverseMap();
             /////////////////////
-            CreateMap<LeaveAllocationDto, leaveAllocationVM>().ReverseMap();
+            CreateMap<Services.Base.LeaveAllocationDto, leaveAllocationVM>().ReverseMap();
             /////////////////////
             CreateMap<Employee, EmployeeVM>().ReverseMap();
         }

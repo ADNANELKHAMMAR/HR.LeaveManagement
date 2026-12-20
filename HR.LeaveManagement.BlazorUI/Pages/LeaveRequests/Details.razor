@@ -1,56 +1,61 @@
 ﻿@page "/leaverequests/details/{id:int}"
-@attribute [Authorize]
-<h3>Details</h3>
+@using HR.LeaveManagement.BlazorUI.Helpers
+@attribute [Authorize(Roles = "Administrator")]
 
-<div class="alert alert-@ClassName" role="alert">
-    <h4 class="alert-heading">@HeadingText</h4>
-    <p>
-        <strong>Employee name:</strong> @Model.Employee.LastName<br />
-    </p>
-    <hr />
-    <p>Date Requested - @Model.DateRequested</p>
-</div>
+<PageTitle>Leave request · HR Leave</PageTitle>
 
-<div>
-    <hr />
-    <dl class="row">
-        <dt class="col-sm-2">
-            Start Date
-        </dt>
-        <dd class="col-sm-2">
-            @Model.StartDate
-        </dd>
+<a class="back-link" href="leaveRequests/"><i class="bi bi-arrow-left"></i>Leave requests</a>
 
-        <dt class="col-sm-2">
-            End Date
-        </dt>
-        <dd class="col-sm-2">
-            @Model.EndDate
-        </dd>
+@if (Model == null)
+{
+    <div class="loading-state"><span class="spinner-border spinner-border-sm"></span> Loading request…</div>
+}
+else
+{
+    <div class="page-header">
+        <div class="person">
+            <div class="avatar-circle lg">@Model.Employee?.Initials</div>
+            <div>
+                <h1>@Model.Employee?.FullName</h1>
+                <p class="page-subtitle">@Model.Employee?.Email</p>
+            </div>
+        </div>
+        <StatusPill Approved="Model.Approved" Cancelled="Model.Cancelled" />
+    </div>
 
-        <dt class="col-sm-2">
-            Leave Type
-        </dt>
-        <dd class="col-sm-2">
-            @Model.LeaveType.Name
-        </dd>
-        <dt class="col-sm-2">
-            Request Comments
-        </dt>
-        <dd class="col-sm-2">
-            @Model.RequestComments
-        </dd>
-
-    </dl>
-</div>
-<div>
-    @if(Model.Approved == null)
+    @if (!string.IsNullOrEmpty(errorMessage))
     {
-        <button class="btn btn-success" @onclick="(()=>ChangeApproval(true))">Approve</button>
-
-        <button class="btn btn-danger" @onclick="(()=>ChangeApproval(false))">Reject</button>
+        <div class="alert alert-danger"><i class="bi bi-exclamation-circle"></i><span>@errorMessage</span></div>
     }
-</div>
 
+    <div class="panel panel-narrow">
+        <div class="panel-header"><h2 class="panel-title">Request details</h2></div>
+        <div class="panel-body">
+            <dl class="detail-grid mb-0">
+                <div><dt>Leave type</dt><dd><span class="tag tag-blue">@Model.LeaveType?.Name</span></dd></div>
+                <div><dt>Dates</dt><dd>@LeaveDays.FormatRange(Model.StartDate, Model.EndDate)</dd></div>
+                <div><dt>Working days</dt><dd>@Holidays.WorkingDays(Model.StartDate.Date, Model.EndDate.Date)</dd></div>
+                <div><dt>Requested on</dt><dd>@Model.DateRequested.ToString("d MMM yyyy")</dd></div>
+            </dl>
 
+            <div class="mt-4">
+                <div class="detail-label">Comments</div>
+                <p class="mb-0 mt-1 @(string.IsNullOrWhiteSpace(Model.RequestComments) ? "text-muted" : "")">
+                    @(string.IsNullOrWhiteSpace(Model.RequestComments) ? "No comments." : Model.RequestComments)
+                </p>
+            </div>
 
+            @if (Model.Approved == null && !Model.Cancelled)
+            {
+                <div class="form-actions">
+                    <button class="btn btn-light text-danger" disabled="@isSaving" @onclick="() => ChangeApproval(false)">
+                        <i class="bi bi-x-lg"></i>Reject
+                    </button>
+                    <button class="btn btn-primary" disabled="@isSaving" @onclick="() => ChangeApproval(true)">
+                        <i class="bi bi-check-lg"></i>Approve
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+}

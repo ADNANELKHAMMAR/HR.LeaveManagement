@@ -27,11 +27,21 @@ namespace HR.LeaveManagement.API.Controllers
         }
 
         [HttpPost("Register")]
-        public async Task<ActionResult<Result<RegistrationResponse>>> Register(RegistrationRequest request)
+        public async Task<ActionResult<RegistrationResponse>> Register(RegistrationRequest request)
         {
             var result = await _authService.Register(request);
-            
-            return Ok(result);
+            if (!result.IsSuccess)
+            {
+                // Same problem-details shape as the other API errors, so the UI can show the reason.
+                return BadRequest(new ProblemDetails
+                {
+                    Title = "Registration failed",
+                    Detail = result.ErrorMessage,
+                    Status = StatusCodes.Status400BadRequest
+                });
+            }
+
+            return Ok(result.Data);
         }
     }
 }

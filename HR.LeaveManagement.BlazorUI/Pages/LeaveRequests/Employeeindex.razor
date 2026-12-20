@@ -1,65 +1,78 @@
-﻿@page "/leaveRequests/userIndex" 
-@if(string.IsNullOrEmpty(Message))
+﻿@page "/leaveRequests/userIndex"
+@using HR.LeaveManagement.BlazorUI.Helpers
+@attribute [Authorize]
+
+<PageTitle>My requests · HR Leave</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>My leave requests</h1>
+        <p class="page-subtitle">Everything you've asked for, and where each request stands.</p>
+    </div>
+    <div class="page-actions">
+        <a href="leaverequests/create/" class="btn btn-primary"><i class="bi bi-plus-lg"></i>Request leave</a>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(Message))
 {
-    <div class="alert alert-danger">
-        @Message
+    <div class="alert @(MessageIsError ? "alert-danger" : "alert-success")">
+        <i class="bi @(MessageIsError ? "bi-exclamation-circle" : "bi-check-circle")"></i>
+        <span class="flex-grow-1">@Message</span>
+        <button type="button" class="btn-close" @onclick="() => Message = string.Empty"></button>
     </div>
 }
-<h3>employee Index</h3>
-<h1>Leave Request Log</h1>
-<hr />
-<table id="tblData" class="table">
-    <thead>
-        <tr>
-            <th>Employee Name</th>
-            <th>Start Date</th>
-            <th>End Date</th>
-            <th>LeaveType</th>
-            <th>Date requested</th>
-            <th>Approval status</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var item in model.LeaveRequests)
-        {
-            <tr>
-                <td>@item.Employee.FirstName @item.Employee.LastName</td>
-                <td>@item.StartDate</td>
-                <td>@item.EndDate</td>
-                <td>@item.LeaveType.Name</td>
-                <td>@item.DateRequested</td>
-                <td>
-                    @if (item.Cancelled)
-                    {
-                        <span class="badge bg-secondary">Cancelled</span>
-                    }
-                    else if (item.Approved == true)
-                    {
-                        <span class="badge bg-success">Approved</span>
-                    }
 
-                    else if (item.Approved == false)
+<div class="panel">
+    @if (isLoading)
+    {
+        <div class="loading-state"><span class="spinner-border spinner-border-sm"></span> Loading your requests…</div>
+    }
+    else if (!model.LeaveRequests.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-calendar-x"></i></div>
+            <h3>You haven't requested any leave</h3>
+            <p>Plan some time off — your requests will be listed here.</p>
+            <a href="leaverequests/create/" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i>Request leave</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-modern table-hover">
+                <thead>
+                    <tr>
+                        <th>Leave type</th>
+                        <th>Dates</th>
+                        <th>Requested</th>
+                        <th>Status</th>
+                        <th class="cell-actions"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in model.LeaveRequests.OrderByDescending(r => r.StartDate))
                     {
-                        <span class="badge bg-danger">Rejected</span>
+                        <tr>
+                            <td><span class="tag tag-blue">@item.LeaveType?.Name</span></td>
+                            <td>
+                                <div>@LeaveDays.FormatRange(item.StartDate, item.EndDate)</div>
+                                <div class="cell-muted">@Holidays.WorkingDays(item.StartDate.Date, item.EndDate.Date) working day(s)</div>
+                            </td>
+                            <td class="cell-muted">@item.DateRequested.ToString("d MMM yyyy")</td>
+                            <td><StatusPill Approved="item.Approved" Cancelled="item.Cancelled" /></td>
+                            <td class="cell-actions">
+                                @if (!item.Cancelled && item.Approved != false)
+                                {
+                                    <button class="btn btn-light btn-sm" disabled="@(cancellingId == item.Id)" @onclick="() => CancelRequestAsync(item.Id)">
+                                        <i class="bi bi-x-circle"></i>Cancel
+                                    </button>
+                                }
+                            </td>
+                        </tr>
                     }
-                    else
-                    {
-                        <span class="badge bg-warning">Pending</span>
-                    }
-
-                </td>
-                <td>
-                    @if (!item.Cancelled)
-                    {
-                        <button class="btn btn-outline-primary " @onclick="(()=> CancelRequestAsync(item.Id))">
-                            <i class="fa fa-file"></i>Cancel  request
-                        </button>
-                    }
-                </td>
-            </tr>
-        }
-    </tbody>
-
-</table>
-
-
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

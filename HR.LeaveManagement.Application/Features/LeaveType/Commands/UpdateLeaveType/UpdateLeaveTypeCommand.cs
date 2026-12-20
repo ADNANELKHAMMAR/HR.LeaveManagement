@@ -1,4 +1,5 @@
-﻿using MediatR;
+﻿using HR.LeaveManagement.Application.Contracts;
+using MediatR;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace HR.LeaveManagement.Application.Features.LeaveType.Commands.UpdateLeaveType
 {
-    public class UpdateLeaveTypeCommand : IRequest<Unit>
+    public class UpdateLeaveTypeCommand : IRequest<Unit>, ICommande
     {
         public int Id { get; set; }
         public int DefaultDays { get; set; }

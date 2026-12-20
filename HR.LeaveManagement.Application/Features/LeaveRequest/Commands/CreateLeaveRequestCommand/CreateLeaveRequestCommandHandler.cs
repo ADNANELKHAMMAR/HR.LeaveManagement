@@ -1,4 +1,5 @@
-﻿using AutoMapper;
+﻿using HR.LeaveManagement.Persistence.UnitOfWork;
+using AutoMapper;
 using FluentValidation;
 using HR.LeaveManagement.Application.Contracts;
 using HR.LeaveManagement.Application.Contracts.Email;
@@ -19,7 +20,7 @@ using System.Threading.Tasks;
 namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CreateLeaveRequestCommand
 {
     public class CreateLeaveRequestCommandHandler :
-        IRequestHandler<CreateLeaveRequestCommand, int>, ICommande
+        IRequestHandler<CreateLeaveRequestCommand, int>
     {
         private readonly ILeaveRequestRepository _requestRepository;
         private readonly ILeaveTypeRepository _leaveTypeRepository;
@@ -28,6 +29,7 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CreateLe
         private readonly IEmailSender _emailSender;
         private readonly IAppLogger<CreateLeaveRequestCommandHandler> _appLogger;
         private readonly IUserService _userService;
+        private readonly IUnitOfWork _unitOfWork;
 
         public CreateLeaveRequestCommandHandler(ILeaveRequestRepository requestRepository,
                                                 ILeaveTypeRepository leaveTypeRepository,
@@ -35,8 +37,10 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CreateLe
                                                 IEmailSender emailSender,
                                                 IAppLogger<CreateLeaveRequestCommandHandler> appLogger,
                                                 IUserService userService,
-                                                ILeaveAllocationRepository allocationRepository)
+                                                ILeaveAllocationRepository allocationRepository,
+                                                IUnitOfWork unitOfWork)
         {
+            _unitOfWork = unitOfWork;
             _requestRepository = requestRepository;
             this._leaveTypeRepository = leaveTypeRepository;
             this._mapper = mapper;
@@ -71,11 +75,14 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CreateLe
             //    throw new BadRequestException("You don't have enaugh days for this request.");
             //}
             //create leave Request
+            var leaveRequest = _mapper.Map<Domain.LeaveRequest>(request);
             try
             {
-                var leaveRequest = _mapper.Map<Domain.LeaveRequest>(request);
                 leaveRequest.RequestingEmployeeId = employeId;
+                leaveRequest.DateRequested = DateTime.Now;
                 await _requestRepository.CreateAsync(leaveRequest);
+                // Save now so the database assigns the new Id (the transaction behavior saves after the handler returns).
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
             }
             catch (Exception e)
             {
@@ -99,7 +106,7 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CreateLe
             {
                 _appLogger.LogWarning(ex.Message);
             }
-            return 1;//leaveRequest.Id;
+            return leaveRequest.Id;
         }
     }
 }

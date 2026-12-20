@@ -1,181 +1,145 @@
 @page "/"
+@using HR.LeaveManagement.BlazorUI.Helpers
 @attribute [Authorize]
 
-<div class="container-fluid mt-4">
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card shadow-sm">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h2 class="mb-0">Welcome back, @userName!</h2>
-                            <p class="text-muted mb-0">Here's your leave management overview</p>
-                        </div>
-                        <div class="text-end">
-                            <p class="mb-0 text-muted">Today: @DateTime.Today.ToString("dddd, MMMM dd, yyyy")</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+<PageTitle>Dashboard · HR Leave</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Welcome back, @userName</h1>
+        <p class="page-subtitle">@DateTime.Today.ToString("dddd, d MMMM yyyy") · here's your leave at a glance.</p>
     </div>
-
-    <!-- Quick Stats -->
-    <div class="row mb-4">
-        <div class="col-md-4">
-            <div class="card text-white bg-primary shadow-sm">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h5 class="card-title"><i class="bi bi-calendar2-check me-2"></i>Available Leave</h5>
-                            <p class="card-text fs-3 fw-bold">@availableLeaveDays days</p>
-                        </div>
-                        <i class="bi bi-calendar2-week display-4 opacity-25"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card text-white bg-success shadow-sm">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h5 class="card-title"><i class="bi bi-check2-circle me-2"></i>Used This Year</h5>
-                            <p class="card-text fs-3 fw-bold">@usedLeaveDays days</p>
-                        </div>
-                        <i class="bi bi-calendar2-check display-4 opacity-25"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card text-white bg-warning shadow-sm">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h5 class="card-title"><i class="bi bi-hourglass-split me-2"></i>Pending Requests</h5>
-                            <p class="card-text fs-3 fw-bold">@pendingRequests</p>
-                        </div>
-                        <i class="bi bi-hourglass-split display-4 opacity-25"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Quick Actions -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card shadow-sm">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0"><i class="bi bi-lightning-charge me-2"></i>Quick Actions</h5>
-                </div>
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-md-3 text-center">
-                            <a href="/leaverequests/create/" class="text-decoration-none">
-                                <div class="p-3 bg-light rounded hover-shadow">
-                                    <i class="bi bi-calendar-plus display-4 text-primary mb-2"></i>
-                                    <h6 class="mb-0">Request Leave</h6>
-                                </div>
-                            </a>
-                        </div>
-                        <div class="col-md-3 text-center">
-                            <a href="/leaveRequests/" class="text-decoration-none">
-                                <div class="p-3 bg-light rounded hover-shadow">
-                                    <i class="bi bi-list-task display-4 text-success mb-2"></i>
-                                    <h6 class="mb-0">My Requests</h6>
-                                </div>
-                            </a>
-                        </div>
-                        <div class="col-md-3 text-center">
-                            <a href="/leavetypes" class="text-decoration-none">
-                                <div class="p-3 bg-light rounded hover-shadow">
-                                    <i class="bi bi-calendar2-range display-4 text-info mb-2"></i>
-                                    <h6 class="mb-0">Leave Types</h6>
-                                </div>
-                            </a>
-                        </div>
-                        <div class="col-md-3 text-center">
-                            <a href="/profile" class="text-decoration-none">
-                                <div class="p-3 bg-light rounded hover-shadow">
-                                    <i class="bi bi-person display-4 text-warning mb-2"></i>
-                                    <h6 class="mb-0">My Profile</h6>
-                                </div>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Recent Activity -->
-    <div class="row">
-        <div class="col-12">
-            <div class="card shadow-sm">
-                <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Recent Activity</h5>
-                    <a href="/leaveRequests/" class="btn btn-sm btn-outline-primary">View All</a>
-                </div>
-                <div class="card-body">
-                    @if (recentRequests == null || !recentRequests.Any())
-                    {
-                        <div class="alert alert-info text-center">
-                            <i class="bi bi-info-circle me-2"></i>No recent activity
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Date</th>
-                                        <th>Type</th>
-                                        <th>Status</th>
-                                        <th>Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var request in recentRequests.Take(5))
-                                    {
-                                        <tr>
-                                            <td>@request.DateRequested.ToString("MMM dd")</td>
-                                            <td>@request.LeaveType.Name</td>
-                                            <td>
-                                                @if (request.Cancelled)
-                                                {
-                                                    <span class="badge bg-secondary">Cancelled</span>
-                                                }
-                                                else if (request.Approved == true)
-                                                {
-                                                    <span class="badge bg-success">Approved</span>
-                                                }
-                                                else if (request.Approved == false)
-                                                {
-                                                    <span class="badge bg-danger">Rejected</span>
-                                                }
-                                                else
-                                                {
-                                                    <span class="badge bg-warning text-dark">Pending</span>
-                                                }
-                                            </td>
-                                            <td>
-                                                <a href="/leaverequests/details/@request.Id" class="btn btn-sm btn-outline-primary">View</a>
-                                            </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                    }
-                </div>
-            </div>
-        </div>
+    <div class="page-actions">
+        <a href="leaverequests/create/" class="btn btn-primary"><i class="bi bi-plus-lg"></i>Request leave</a>
     </div>
 </div>
 
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger"><i class="bi bi-exclamation-circle"></i><span>@errorMessage</span></div>
+}
 
+@if (isLoading)
+{
+    <div class="loading-state"><span class="spinner-border spinner-border-sm"></span> Loading your dashboard…</div>
+}
+else
+{
+    <div class="stat-grid">
+        <div class="stat-card">
+            <div class="stat-icon tone-blue"><i class="bi bi-calendar2-check"></i></div>
+            <div>
+                <div class="stat-label">Days available (@currentYear)</div>
+                <div class="stat-value">@availableLeaveDays<small>days</small></div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon tone-green"><i class="bi bi-sun"></i></div>
+            <div>
+                <div class="stat-label">Days taken (@currentYear)</div>
+                <div class="stat-value">@usedLeaveDays<small>days</small></div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon tone-amber"><i class="bi bi-hourglass-split"></i></div>
+            <div>
+                <div class="stat-label">Pending requests</div>
+                <div class="stat-value">@pendingRequests</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="panel h-100">
+                <div class="panel-header">
+                    <h2 class="panel-title">Recent requests</h2>
+                    <a href="leaveRequests/userIndex" class="btn btn-light btn-sm">View all</a>
+                </div>
+                @if (!recentRequests.Any())
+                {
+                    <div class="empty-state">
+                        <div class="empty-icon"><i class="bi bi-calendar-x"></i></div>
+                        <h3>No requests yet</h3>
+                        <p>When you request leave it will show up here.</p>
+                        <a href="leaverequests/create/" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i>Request leave</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-modern table-hover">
+                            <thead>
+                                <tr><th>Leave type</th><th>Dates</th><th>Status</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var request in recentRequests.OrderByDescending(r => r.DateRequested).Take(5))
+                                {
+                                    <tr>
+                                        <td><span class="tag tag-blue">@request.LeaveType?.Name</span></td>
+                                        <td>
+                                            <div>@LeaveDays.FormatRange(request.StartDate, request.EndDate)</div>
+                                            <div class="cell-muted">Requested @request.DateRequested.ToString("d MMM")</div>
+                                        </td>
+                                        <td><StatusPill Approved="request.Approved" Cancelled="request.Cancelled" /></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="panel mb-4">
+                <div class="panel-header"><h2 class="panel-title">Balances for @currentYear</h2></div>
+                <div class="panel-body">
+                    @if (!balances.Any())
+                    {
+                        <p class="text-muted mb-0">No leave has been allocated to you for @currentYear yet. Ask an administrator to add an allocation.</p>
+                    }
+                    else
+                    {
+                        @foreach (var b in balances)
+                        {
+                            <div class="balance-item">
+                                <div class="balance-head">
+                                    <strong>@b.Name</strong>
+                                    <span class="text-muted">@b.Remaining of @b.Total days left</span>
+                                </div>
+                                <div class="balance-bar"><span style="width:@(b.Percent)%"></span></div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header"><h2 class="panel-title">Quick actions</h2></div>
+                <div class="panel-body">
+                    <div class="action-grid">
+                        <a class="action-tile" href="leaverequests/create/">
+                            <div class="stat-icon tone-blue"><i class="bi bi-calendar-plus"></i></div>
+                            <div><div class="tile-title">Request leave</div><div class="tile-text">Book time off</div></div>
+                        </a>
+                        <a class="action-tile" href="leavetypes">
+                            <div class="stat-icon tone-violet"><i class="bi bi-tags"></i></div>
+                            <div><div class="tile-title">Leave types</div><div class="tile-text">See what's available</div></div>
+                        </a>
+                        <AuthorizeView Roles="Administrator">
+                            <a class="action-tile" href="leaveRequests/">
+                                <div class="stat-icon tone-amber"><i class="bi bi-inboxes"></i></div>
+                                <div><div class="tile-title">Review requests</div><div class="tile-text">Approve or reject</div></div>
+                            </a>
+                            <a class="action-tile" href="leaveallocations/create">
+                                <div class="stat-icon tone-green"><i class="bi bi-pie-chart"></i></div>
+                                <div><div class="tile-title">Allocate leave</div><div class="tile-text">Give days to staff</div></div>
+                            </a>
+                        </AuthorizeView>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}

@@ -57,5 +57,13 @@ namespace HR.LeaveManagement.Persistence.Repositories
                                                                     &&l.LeaveTypeId == LeaveTypeId);
             return Allocation;
         }
+        public async Task<LeaveAllocation> GetUserAllocationThisYear(string UserId, int LeaveTypeId,int year)
+        {
+            var Allocation = await _dbContext.leaveAllocations
+                                              .FirstOrDefaultAsync(l => l.EmployeeId == UserId
+                                                                    && l.LeaveTypeId == LeaveTypeId
+                                                                    && l.Period == year);
+            return Allocation;
+        }
     }
 }

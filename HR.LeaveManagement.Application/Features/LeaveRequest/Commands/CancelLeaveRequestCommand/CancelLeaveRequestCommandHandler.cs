@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using HR.LeaveManagement.Application.Contracts;
+using HR.LeaveManagement.Application.Contracts.DaysCalculation;
 using HR.LeaveManagement.Application.Contracts.Email;
 using HR.LeaveManagement.Application.Contracts.Logging;
 using HR.LeaveManagement.Application.Contracts.Persistence;
@@ -16,16 +17,19 @@ using System.Threading.Tasks;
 namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CancelLeaveRequestCommand
 {
     public class CancelLeaveRequestCommandHandler :
-        IRequestHandler<CancelLeaveRequestCommand, Unit>, ICommande
+        IRequestHandler<CancelLeaveRequestCommand, Unit>
     {
         private readonly ILeaveRequestRepository _leaveRequestRepository;
         private readonly IEmailSender _emailSender;
         private readonly ILeaveAllocationRepository _leaveAllocationRepository;
+        private readonly ILeaveCalculator _leaveCalculator;
 
         public CancelLeaveRequestCommandHandler(ILeaveRequestRepository requestRepository,
                                                 IEmailSender emailSender,
-                                                ILeaveAllocationRepository leaveAllocationRepository)
+                                                ILeaveAllocationRepository leaveAllocationRepository,
+                                                ILeaveCalculator leaveCalculator)
         {
+            _leaveCalculator = leaveCalculator;
             _leaveRequestRepository = requestRepository;
             this._emailSender = emailSender;
             _leaveAllocationRepository = leaveAllocationRepository;
@@ -37,17 +41,26 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CancelLe
             {
                 throw new NotFoundException(nameof(leaveRequest), request.Id);
             }
-            leaveRequest.Cancelled = true;
-            await _leaveRequestRepository.UpdateAsync(leaveRequest); 
-            if(leaveRequest.Approved == true)
+            if (leaveRequest.Cancelled)
             {
+                throw new BadRequestException("This leave request is already cancelled.");
+            }
 
-                int daysRequested = (int)(leaveRequest.EndDate - leaveRequest.StartDate).TotalDays;
-                var allocation = await _leaveAllocationRepository.GetUserAllocation(leaveRequest.RequestingEmployeeId, leaveRequest.LeaveTypeId);
-                allocation.NumberOfDays += daysRequested;
+            leaveRequest.Cancelled = true;
+            await _leaveRequestRepository.UpdateAsync(leaveRequest);
 
-                await _leaveAllocationRepository.UpdateAsync(allocation);
-
+            // Give the days back only if they were taken when the request was approved.
+            if (leaveRequest.Approved == true)
+            {
+                var allocation = await _leaveAllocationRepository.GetUserAllocationThisYear(
+                    leaveRequest.RequestingEmployeeId, leaveRequest.LeaveTypeId, leaveRequest.StartDate.Year);
+                if (allocation != null)
+                {
+                    // What approval took; older requests didn't store it, so count again.
+                    allocation.NumberOfDays += leaveRequest.NumberOfDays
+                        ?? await _leaveCalculator.GetNetLeaveDaysAsync(leaveRequest.StartDate, leaveRequest.EndDate);
+                    await _leaveAllocationRepository.UpdateAsync(allocation);
+                }
             }
             //Send email cinfirmation
             try

@@ -20,7 +20,7 @@ namespace HR.LeaveManagement.BlazorUI.Services
         {
             AuthRequest authRequest = new AuthRequest() { Email = email, Password = Password };
             var AuthResponse = await _client.LoginAsync(authRequest);
-            if (AuthResponse.Token != string.Empty)
+            if (!string.IsNullOrEmpty(AuthResponse.Token))
             {
                 await _localService.SetItemAsync<string>("token", AuthResponse.Token);
                 await ((ApiAuthenticationStateProvider)_authenticationStateProvider).LoggedIn();

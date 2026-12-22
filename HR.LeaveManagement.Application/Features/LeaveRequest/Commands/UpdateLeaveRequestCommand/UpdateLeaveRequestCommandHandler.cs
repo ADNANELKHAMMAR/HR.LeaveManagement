@@ -1,6 +1,7 @@
-﻿using AutoMapper;
+using AutoMapper;
 using HR.LeaveManagement.Application.Contracts;
 using HR.LeaveManagement.Application.Contracts.Email;
+using HR.LeaveManagement.Application.Contracts.Identity;
 using HR.LeaveManagement.Application.Contracts.Logging;
 using HR.LeaveManagement.Application.Contracts.Persistence;
 using HR.LeaveManagement.Application.Exceptions;
@@ -20,11 +21,14 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.UpdateLe
         private readonly ILeaveTypeRepository _leaveTypeRepository;
         private readonly IMapper _mapper;
         private readonly IEmailSender _emailSender;
+        private readonly IUserService _userService;
         public UpdateLeaveRequestCommandHandler(ILeaveRequestRepository requestRepository,
                                                 ILeaveTypeRepository leaveTypeRepository,
                                                 IMapper mapper,
-                                                IEmailSender emailSender )
+                                                IEmailSender emailSender,
+                                                IUserService userService)
         {
+            _userService = userService;
             _requestRepository = requestRepository;
             this._leaveTypeRepository = leaveTypeRepository;
             this._mapper = mapper;
@@ -33,6 +37,20 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.UpdateLe
         public async Task<Unit> Handle(UpdateLeaveRequestCommand request, CancellationToken cancellationToken)
         {
             var leaveRequest = await _requestRepository.GetByIdAsync(request.Id);
+            if (leaveRequest == null)
+            {
+                throw new NotFoundException(nameof(leaveRequest), request.Id);
+            }
+            if (!_userService.IsAdministrator && leaveRequest.RequestingEmployeeId != _userService.UserId)
+            {
+                throw new ForbiddenException("You can only change your own leave requests.");
+            }
+            // Approved or rejected requests have already been settled against the allocation:
+            // changing their dates here would leave the balance wrong.
+            if (leaveRequest.Cancelled || leaveRequest.Approved != null)
+            {
+                throw new BadRequestException("Only pending leave requests can be changed.");
+            }
             _mapper.Map(request, leaveRequest);
             await _requestRepository.UpdateAsync(leaveRequest);
             //Send Mail

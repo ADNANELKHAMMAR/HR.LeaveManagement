@@ -1,4 +1,4 @@
-﻿using Application.Models.Identity;
+using Application.Models.Identity;
 using HR.LeaveManagement.Application.Contracts.Identity;
 using HR.LeaveManagement.Identity.Models;
 using Microsoft.AspNetCore.Http;
@@ -24,6 +24,8 @@ namespace HR.LeaveManagement.Identity.Services
         }
 
         public string UserId { get => _httpContext.HttpContext.User?.FindFirstValue("uid"); }
+
+        public bool IsAdministrator { get => _httpContext.HttpContext?.User?.IsInRole("Administrator") ?? false; }
 
         public async Task<Employee> GetEmployee(string userId)
         {

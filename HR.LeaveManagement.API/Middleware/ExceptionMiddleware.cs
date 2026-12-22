@@ -1,4 +1,4 @@
-﻿using AutoMapper.Internal;
+using AutoMapper.Internal;
 using FluentValidation;
 using HR.LeaveManagement.API.Models;
 using HR.LeaveManagement.Application.Exceptions;
@@ -55,6 +55,15 @@ namespace HR.LeaveManagement.API.Middleware
                         Status = (int)statusCode,
                         Detail = notFound.InnerException?.Message,
                         Type = nameof(NotFoundException)
+                    };
+                    break;
+                case ForbiddenException forbidden:
+                    statusCode = HttpStatusCode.Forbidden;
+                    Problem = new CustomProblemDetails
+                    {
+                        Title = forbidden.Message,
+                        Status = (int)statusCode,
+                        Type = nameof(ForbiddenException)
                     };
                     break;
                 case ValidationException validationEx:

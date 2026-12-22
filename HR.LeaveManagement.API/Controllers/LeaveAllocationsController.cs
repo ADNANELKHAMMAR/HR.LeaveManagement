@@ -1,4 +1,4 @@
-﻿using HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.CreateLeaveAllocation;
+using HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.CreateLeaveAllocation;
 using HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.UpdateLeaveAllocation;
 using HR.LeaveManagement.Application.Features.LeaveAllocation.Queries.GetAllLeaveAllocations;
 using HR.LeaveManagement.Application.Features.LeaveAllocation.Queries.GetLeaveAllocationDetails;
@@ -28,6 +28,11 @@ namespace HR.LeaveManagement.API.Controllers
         [HttpGet]
         public async Task<ActionResult<List<LeaveAllocationDto>>> Get(bool isLoggedInUser)
         {
+            // Only an administrator may list everyone's allocations; others always get their own.
+            if (!User.IsInRole("Administrator"))
+            {
+                isLoggedInUser = true;
+            }
             var leaveAllocations = await _mediator.Send(new GetLeaveAllocationsQuery { IsloggedIn = isLoggedInUser });
             return Ok(leaveAllocations);
         }
@@ -42,6 +47,7 @@ namespace HR.LeaveManagement.API.Controllers
 
         // POST api/<LeaveAllocationsController>
         [HttpPost]
+        [Authorize(Roles = "Administrator")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -80,6 +86,7 @@ namespace HR.LeaveManagement.API.Controllers
 
         // PUT api/<LeaveAllocationsController>/5
         [HttpPut]
+        [Authorize(Roles = "Administrator")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]

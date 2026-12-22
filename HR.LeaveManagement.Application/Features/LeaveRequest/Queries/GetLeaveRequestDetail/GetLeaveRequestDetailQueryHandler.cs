@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using HR.LeaveManagement.Application.Contracts.Identity;
 using HR.LeaveManagement.Application.Contracts.Persistence;
 using HR.LeaveManagement.Application.Exceptions;
@@ -29,6 +29,10 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Queries.GetLeaveR
             if (LeaveRequest == null)
             {
                 throw new NotFoundException(nameof(LeaveRequest),request.id);
+            }
+            if (!_userService.IsAdministrator && LeaveRequest.RequestingEmployeeId != _userService.UserId)
+            {
+                throw new ForbiddenException("You can only view your own leave requests.");
             }
             var LeaveRequestDto = _mapper.Map<LeaveRequestDetailDto>(LeaveRequest);
             LeaveRequestDto.employee = await _userService.GetEmployee(LeaveRequest.RequestingEmployeeId);

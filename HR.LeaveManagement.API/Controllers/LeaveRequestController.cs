@@ -1,4 +1,4 @@
-﻿using HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CancelLeaveRequestCommand;
+using HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CancelLeaveRequestCommand;
 using HR.LeaveManagement.Application.Features.LeaveRequest.Commands.ChangeLeaveRequestApprovalCommand;
 using HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CreateLeaveRequestCommand;
 using HR.LeaveManagement.Application.Features.LeaveRequest.Commands.DeleteLeaveRequestCommand;
@@ -27,6 +27,11 @@ namespace HR.LeaveManagement.API.Controllers
         [HttpGet]
         public async Task<ActionResult<List<LeaveRequestListDto>>> GetAll(bool IsLoggedInUser = false)
         {
+            // Only an administrator may list everyone's requests; others always get their own.
+            if (!User.IsInRole("Administrator"))
+            {
+                IsLoggedInUser = true;
+            }
             var leaveRequests = await _mediator.Send(new GetAllLeaveRequestsQuery { isLoggedUser = IsLoggedInUser });
             return leaveRequests;
         }
@@ -73,6 +78,8 @@ namespace HR.LeaveManagement.API.Controllers
         }
         [HttpPut]
         [Route("UpdateApproval")]
+        [Authorize(Roles = "Administrator")]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -86,6 +93,7 @@ namespace HR.LeaveManagement.API.Controllers
 
         // DELETE api/<LeaveRequestController>/5
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Administrator")]
         public async Task<ActionResult> Delete(int id)
         {
             await _mediator.Send(new DeleteLeaveRequestCommand { Id = id });

@@ -1,7 +1,8 @@
-﻿using AutoMapper;
+using AutoMapper;
 using HR.LeaveManagement.Application.Contracts;
 using HR.LeaveManagement.Application.Contracts.DaysCalculation;
 using HR.LeaveManagement.Application.Contracts.Email;
+using HR.LeaveManagement.Application.Contracts.Identity;
 using HR.LeaveManagement.Application.Contracts.Logging;
 using HR.LeaveManagement.Application.Contracts.Persistence;
 using HR.LeaveManagement.Application.Exceptions;
@@ -23,12 +24,15 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CancelLe
         private readonly IEmailSender _emailSender;
         private readonly ILeaveAllocationRepository _leaveAllocationRepository;
         private readonly ILeaveCalculator _leaveCalculator;
+        private readonly IUserService _userService;
 
         public CancelLeaveRequestCommandHandler(ILeaveRequestRepository requestRepository,
                                                 IEmailSender emailSender,
                                                 ILeaveAllocationRepository leaveAllocationRepository,
-                                                ILeaveCalculator leaveCalculator)
+                                                ILeaveCalculator leaveCalculator,
+                                                IUserService userService)
         {
+            _userService = userService;
             _leaveCalculator = leaveCalculator;
             _leaveRequestRepository = requestRepository;
             this._emailSender = emailSender;
@@ -40,6 +44,10 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CancelLe
             if (leaveRequest == null)
             {
                 throw new NotFoundException(nameof(leaveRequest), request.Id);
+            }
+            if (!_userService.IsAdministrator && leaveRequest.RequestingEmployeeId != _userService.UserId)
+            {
+                throw new ForbiddenException("You can only cancel your own leave requests.");
             }
             if (leaveRequest.Cancelled)
             {

@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.CreateLeaveAllocation
 {
-    public class CreateLeaveAllocationCommand : IRequest<Unit>, ICommande
+    public class CreateLeaveAllocationCommand : IRequest<Unit>, ICommand
     {
         public int leaveTypeId {  get; set; }
     }

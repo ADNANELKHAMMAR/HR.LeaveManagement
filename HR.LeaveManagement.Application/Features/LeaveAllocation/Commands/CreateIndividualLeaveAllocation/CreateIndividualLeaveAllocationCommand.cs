@@ -3,7 +3,7 @@ using MediatR;
 
 namespace HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.CreateIndividualLeaveAllocation
 {
-    public class CreateIndividualLeaveAllocationCommand : IRequest<int>, ICommande
+    public class CreateIndividualLeaveAllocationCommand : IRequest<int>, ICommand
     {
         public string EmployeeId { get; set; }
         public int LeaveTypeId { get; set; }

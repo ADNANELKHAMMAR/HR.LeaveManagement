@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.UpdateLeaveRequestCommand
 {
-    public class UpdateLeaveRequestCommand : BaseLeaveRequest,IRequest<Unit>, ICommande
+    public class UpdateLeaveRequestCommand : BaseLeaveRequest,IRequest<Unit>, ICommand
     {
         public int Id { get; set; }
         public string? RequestComments { get; set; }  // optional

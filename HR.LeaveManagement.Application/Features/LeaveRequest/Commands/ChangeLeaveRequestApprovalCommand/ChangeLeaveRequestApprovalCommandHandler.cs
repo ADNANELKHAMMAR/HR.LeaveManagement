@@ -1,10 +1,9 @@
-﻿using AutoMapper;
+using AutoMapper;
 using HR.LeaveManagement.Application.Contracts;
 using HR.LeaveManagement.Application.Contracts.DaysCalculation;
-using HR.LeaveManagement.Application.Contracts.Email;
+using HR.LeaveManagement.Application.Features.LeaveRequest.Shared;
 using HR.LeaveManagement.Application.Contracts.Persistence;
 using HR.LeaveManagement.Application.Exceptions;
-using HR.LeaveManagement.Application.Models.Email;
 using MediatR;
 using System;
 using System.Collections.Generic;
@@ -18,20 +17,20 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.ChangeLe
         IRequestHandler<ChangeLeaveRequestApprovalCommand, Unit>
     {
         private readonly ILeaveRequestRepository _leaveRequestRepository;
-        private readonly IEmailSender _emailSender;
+        private readonly ILeaveRequestNotifier _notifier;
         private readonly ILeaveAllocationRepository _leaveAllocationRepository;
         private readonly IMapper _mapper;
         private readonly ILeaveCalculator _leaveCalculator;
 
         public ChangeLeaveRequestApprovalCommandHandler(ILeaveRequestRepository requestRepository,
-                                                IEmailSender emailSender,
+                                                ILeaveRequestNotifier notifier,
                                                 IMapper mapper,
                                                 ILeaveAllocationRepository leaveAllocationRepository,
                                                 ILeaveCalculator leaveCalculator)
         {
             _leaveCalculator = leaveCalculator;
             _leaveRequestRepository = requestRepository;
-            this._emailSender = emailSender;
+            _notifier = notifier;
             this._mapper = mapper;
             _leaveAllocationRepository = leaveAllocationRepository;
         }
@@ -48,55 +47,46 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.ChangeLe
             }
 
             var wasApproved = leaveRequest.Approved == true;
-            leaveRequest.Approved = request.Approved;
 
-            // Adjust the balance only when the approval state actually changes,
+            // The balance changes only when the approval state actually changes,
             // using the same working-day count and allocation year as the validator.
-            if (request.Approved != wasApproved)
+            if (request.Approved && !wasApproved)
             {
-                var allocation = await _leaveAllocationRepository.GetUserAllocationThisYear(
-                    leaveRequest.RequestingEmployeeId, leaveRequest.LeaveTypeId, leaveRequest.StartDate.Year);
-                if (allocation == null)
-                {
-                    throw new BadRequestException("The employee has no allocation for this leave type and year.");
-                }
-
-                if (request.Approved)
-                {
-                    var days = await _leaveCalculator.GetNetLeaveDaysAsync(leaveRequest.StartDate, leaveRequest.EndDate);
-                    if (days > allocation.NumberOfDays)
-                    {
-                        throw new BadRequestException("The employee does not have enough days left for this request.");
-                    }
-                    allocation.NumberOfDays -= days;
-                    leaveRequest.NumberOfDays = days;   // remembered, so undoing gives back exactly this
-                }
-                else
-                {
-                    // Un-approving: return what was taken (older requests didn't store it, so count again).
-                    allocation.NumberOfDays += leaveRequest.NumberOfDays
-                        ?? await _leaveCalculator.GetNetLeaveDaysAsync(leaveRequest.StartDate, leaveRequest.EndDate);
-                    leaveRequest.NumberOfDays = null;
-                }
+                var allocation = await GetAllocationAsync(leaveRequest);
+                var days = await _leaveCalculator.GetNetLeaveDaysAsync(leaveRequest.StartDate, leaveRequest.EndDate);
+                allocation.Deduct(days);
+                leaveRequest.Approve(days);
                 await _leaveAllocationRepository.UpdateAsync(allocation);
+            }
+            else if (!request.Approved)
+            {
+                if (wasApproved)
+                {
+                    // Un-approving: give back what approval took (older requests didn't store it, so count again).
+                    var allocation = await GetAllocationAsync(leaveRequest);
+                    var days = leaveRequest.DaysToGiveBack
+                        ?? await _leaveCalculator.GetNetLeaveDaysAsync(leaveRequest.StartDate, leaveRequest.EndDate);
+                    allocation.GiveBack(days);
+                    await _leaveAllocationRepository.UpdateAsync(allocation);
+                }
+                leaveRequest.Reject();
             }
 
             await _leaveRequestRepository.UpdateAsync(leaveRequest);
-            try
-            {
-                var Email = new EmailMessage
-                {
-                    Body = $"Your leave Request Approval for {leaveRequest.StartDate:D} to {leaveRequest.EndDate:D} has been updated successfully",
-                    Subject = "Leave Request Approval updated",
-                    To = string.Empty //Get email from Employee record
-                };
-                await _emailSender.SendEmailAsync(Email);
-            }
-            catch (Exception ex)
-            {
-                // _appLogger.LogWarning(ex.Message);
-            }
+            await _notifier.NotifyEmployeeAsync(leaveRequest, "Leave Request Approval updated",
+                $"Your leave Request Approval for {leaveRequest.StartDate:D} to {leaveRequest.EndDate:D} has been updated successfully");
             return Unit.Value;
+        }
+
+        private async Task<Domain.LeaveAllocation> GetAllocationAsync(Domain.LeaveRequest leaveRequest)
+        {
+            var allocation = await _leaveAllocationRepository.GetUserAllocationThisYear(
+                leaveRequest.RequestingEmployeeId, leaveRequest.LeaveTypeId, leaveRequest.StartDate.Year);
+            if (allocation == null)
+            {
+                throw new BadRequestException("The employee has no allocation for this leave type and year.");
+            }
+            return allocation;
         }
     }
 }

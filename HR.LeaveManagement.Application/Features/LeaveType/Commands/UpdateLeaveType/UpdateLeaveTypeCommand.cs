@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace HR.LeaveManagement.Application.Features.LeaveType.Commands.UpdateLeaveType
 {
-    public class UpdateLeaveTypeCommand : IRequest<Unit>, ICommande
+    public class UpdateLeaveTypeCommand : IRequest<Unit>, ICommand
     {
         public int Id { get; set; }
         public int DefaultDays { get; set; }

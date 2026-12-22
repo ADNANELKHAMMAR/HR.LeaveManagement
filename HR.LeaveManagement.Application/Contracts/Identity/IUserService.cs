@@ -11,6 +11,8 @@ namespace HR.LeaveManagement.Application.Contracts.Identity
     {
         Task<List<Employee>> GetEmployees();
         Task<Employee> GetEmployee(string userId);
+        // Several employees in one query, keyed by user id. Unknown ids are left out.
+        Task<Dictionary<string, Employee>> GetEmployeesByIds(IEnumerable<string> userIds);
         Task<List<Employee>> GetAllUsersWithRoles();
         public string UserId { get;  }
         // True when the signed-in user has the Administrator role.

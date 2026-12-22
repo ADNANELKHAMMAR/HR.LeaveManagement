@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using HR.LeaveManagement.Application.Contracts.Identity;
 using HR.LeaveManagement.Application.Contracts.Persistence;
 using MediatR;
@@ -42,9 +42,11 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Queries.GetAllLea
             {
                 leaveRequests =await _requestRepository.GetLeaveRequestsWithDetails();
                 Requests = _mapper.Map<List<LeaveRequestListDto>>(leaveRequests);
+                // One lookup for all employees instead of one per request.
+                var employees = await _userService.GetEmployeesByIds(Requests.Select(r => r.RequestingEmployeeId));
                 foreach (var req in Requests)
                 {
-                    req.employee = await _userService.GetEmployee(req.RequestingEmployeeId);
+                    req.employee = employees.GetValueOrDefault(req.RequestingEmployeeId);
                 }
             }
             return Requests;

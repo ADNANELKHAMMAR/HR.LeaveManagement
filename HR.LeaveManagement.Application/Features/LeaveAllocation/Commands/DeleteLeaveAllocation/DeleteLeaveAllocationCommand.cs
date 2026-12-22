@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.DeleteLeaveAllocation
 {
-    public class DeleteLeaveAllocationCommand : IRequest<Unit>, ICommande
+    public class DeleteLeaveAllocationCommand : IRequest<Unit>, ICommand
     {
         public int id { get; set; }
     }

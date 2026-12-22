@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Application.Models.Identity;
 using HR.LeaveManagement.Application.Contracts.Identity;
 using HR.LeaveManagement.Identity.Models;
@@ -37,6 +38,23 @@ namespace HR.LeaveManagement.Identity.Services
                 FirstName = user.FirstName,
                 LastName = user.LastName
             };
+        }
+
+        public async Task<Dictionary<string, Employee>> GetEmployeesByIds(IEnumerable<string> userIds)
+        {
+            var ids = userIds.Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
+            if (ids.Count == 0)
+            {
+                return new Dictionary<string, Employee>();
+            }
+            var users = await _userManager.Users.Where(u => ids.Contains(u.Id)).ToListAsync();
+            return users.ToDictionary(user => user.Id, user => new Employee
+            {
+                Email = user.Email,
+                Id = user.Id,
+                FirstName = user.FirstName,
+                LastName = user.LastName
+            });
         }
 
         public async Task<List<Employee>> GetEmployees()

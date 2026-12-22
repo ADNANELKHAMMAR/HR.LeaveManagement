@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.CreateBulkLeaveAllocation
 {
-    public class CreateBulkLeaveAllocationCommand : IRequest<int>, ICommande
+    public class CreateBulkLeaveAllocationCommand : IRequest<int>, ICommand
     {
         public List<IndividualAllocationDto> Allocations { get; set; } = new List<IndividualAllocationDto>();
     }

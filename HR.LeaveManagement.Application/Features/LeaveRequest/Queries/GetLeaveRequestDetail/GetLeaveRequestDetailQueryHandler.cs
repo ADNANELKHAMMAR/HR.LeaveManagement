@@ -30,7 +30,7 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Queries.GetLeaveR
             {
                 throw new NotFoundException(nameof(LeaveRequest),request.id);
             }
-            if (!_userService.IsAdministrator && LeaveRequest.RequestingEmployeeId != _userService.UserId)
+            if (!_userService.IsAdministrator && !LeaveRequest.IsOwnedBy(_userService.UserId))
             {
                 throw new ForbiddenException("You can only view your own leave requests.");
             }

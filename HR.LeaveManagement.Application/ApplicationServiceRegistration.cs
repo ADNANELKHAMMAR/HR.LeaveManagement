@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using HR.LeaveManagement.Application.Behaviors;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +21,8 @@ namespace HR.LeaveManagement.Application
             services.AddValidatorsFromAssembly(typeof(ApplicationServiceRegistration).Assembly);
             services.AddTransient(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>)); 
             services.AddTransient(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
+            services.AddScoped<HR.LeaveManagement.Application.Features.LeaveRequest.Shared.ILeaveRequestNotifier,
+                               HR.LeaveManagement.Application.Features.LeaveRequest.Shared.LeaveRequestNotifier>();
             return services;
         }
     }

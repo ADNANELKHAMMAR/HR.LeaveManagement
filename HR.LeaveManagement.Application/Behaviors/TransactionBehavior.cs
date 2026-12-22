@@ -1,15 +1,12 @@
-﻿using HR.LeaveManagement.Application.Contracts;
-using HR.LeaveManagement.Persistence.UnitOfWork;
+using HR.LeaveManagement.Application.Contracts;
+using HR.LeaveManagement.Application.Contracts.Persistence;
 using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace HR.LeaveManagement.Application.Behaviors
 {
-    public class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse> where TRequest : ICommande
+    // Runs every command in one database transaction: the changes are saved and committed
+    // when the handler succeeds, and everything is rolled back when it throws.
+    public class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse> where TRequest : ICommand
     {
         private readonly IUnitOfWork _unitOfWork;
 
@@ -20,10 +17,25 @@ namespace HR.LeaveManagement.Application.Behaviors
 
         public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
         {
-            var response = await next();
-            await _unitOfWork.SaveChangesAsync();
-            return response;
-            
+            // A command sent from inside another command joins the outer transaction.
+            if (_unitOfWork.HasActiveTransaction)
+            {
+                return await next();
+            }
+
+            await _unitOfWork.BeginTransactionAsync(cancellationToken);
+            try
+            {
+                var response = await next();
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+                await _unitOfWork.CommitTransactionAsync(cancellationToken);
+                return response;
+            }
+            catch
+            {
+                await _unitOfWork.RollbackTransactionAsync(cancellationToken);
+                throw;
+            }
         }
     }
 }

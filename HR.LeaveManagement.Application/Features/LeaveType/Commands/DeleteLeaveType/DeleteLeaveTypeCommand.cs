@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace HR.LeaveManagement.Application.Features.LeaveType.Commands.DeleteLeaveType
 {
-    public class DeleteLeaveTypeCommand : IRequest<Unit>, ICommande
+    public class DeleteLeaveTypeCommand : IRequest<Unit>, ICommand
     {
         public int id { get; set; }
     }

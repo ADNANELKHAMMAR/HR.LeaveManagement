@@ -1,4 +1,4 @@
-﻿using HR.LeaveManagement.Application.Contracts.Email;
+using HR.LeaveManagement.Application.Contracts.Email;
 using HR.LeaveManagement.Application.Models.Email;
 using Microsoft.Extensions.Options;
 using SendGrid;
@@ -20,6 +20,11 @@ namespace HR.LeaveManagement.Infrastructure.EmailService
         }
         public async Task<bool> SendEmailAsync(EmailMessage email)
         {
+            // Not configured (for example on a developer machine): report "not sent" instead of failing.
+            if (string.IsNullOrWhiteSpace(_emailSettings.ApiKey) || string.IsNullOrWhiteSpace(email.To))
+            {
+                return false;
+            }
             var client = new SendGridClient(_emailSettings.ApiKey);
             var to = new EmailAddress { Email = email.To };
             var from = new EmailAddress

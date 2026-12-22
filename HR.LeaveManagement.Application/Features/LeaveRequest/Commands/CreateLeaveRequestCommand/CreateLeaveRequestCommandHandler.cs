@@ -1,14 +1,12 @@
-﻿using HR.LeaveManagement.Persistence.UnitOfWork;
+using HR.LeaveManagement.Application.Contracts.Persistence;
 using AutoMapper;
 using FluentValidation;
 using HR.LeaveManagement.Application.Contracts;
-using HR.LeaveManagement.Application.Contracts.Email;
+using HR.LeaveManagement.Application.Features.LeaveRequest.Shared;
 using HR.LeaveManagement.Application.Contracts.Identity;
 using HR.LeaveManagement.Application.Contracts.Logging;
-using HR.LeaveManagement.Application.Contracts.Persistence;
 using HR.LeaveManagement.Application.Exceptions;
 using HR.LeaveManagement.Application.Features.LeaveRequest.Commands.UpdateLeaveRequestCommand;
-using HR.LeaveManagement.Application.Models.Email;
 using HR.LeaveManagement.Domain;
 using MediatR;
 using System;
@@ -26,7 +24,7 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CreateLe
         private readonly ILeaveTypeRepository _leaveTypeRepository;
         private readonly ILeaveAllocationRepository _allocationRepository;
         private readonly IMapper _mapper;
-        private readonly IEmailSender _emailSender;
+        private readonly ILeaveRequestNotifier _notifier;
         private readonly IAppLogger<CreateLeaveRequestCommandHandler> _appLogger;
         private readonly IUserService _userService;
         private readonly IUnitOfWork _unitOfWork;
@@ -34,7 +32,7 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CreateLe
         public CreateLeaveRequestCommandHandler(ILeaveRequestRepository requestRepository,
                                                 ILeaveTypeRepository leaveTypeRepository,
                                                 IMapper mapper,
-                                                IEmailSender emailSender,
+                                                ILeaveRequestNotifier notifier,
                                                 IAppLogger<CreateLeaveRequestCommandHandler> appLogger,
                                                 IUserService userService,
                                                 ILeaveAllocationRepository allocationRepository,
@@ -44,7 +42,7 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CreateLe
             _requestRepository = requestRepository;
             this._leaveTypeRepository = leaveTypeRepository;
             this._mapper = mapper;
-            this._emailSender = emailSender;
+            _notifier = notifier;
             this._appLogger = appLogger;
             _userService = userService;
             _allocationRepository = allocationRepository;
@@ -91,21 +89,8 @@ namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CreateLe
             }
             
             
-            //Send Mail
-            try
-            {
-                var Email = new EmailMessage
-                {
-                    Body = $"Your leave Request for {request.StartDate:D} to {request.EndDate:D} has been created successfully",
-                    Subject = "Leave Request created",
-                    To = string.Empty //Get email from Employee record
-                };
-                await _emailSender.SendEmailAsync(Email);
-            }
-            catch (Exception ex)
-            {
-                _appLogger.LogWarning(ex.Message);
-            }
+            await _notifier.NotifyEmployeeAsync(leaveRequest, "Leave Request created",
+                $"Your leave Request for {leaveRequest.StartDate:D} to {leaveRequest.EndDate:D} has been created successfully");
             return leaveRequest.Id;
         }
     }

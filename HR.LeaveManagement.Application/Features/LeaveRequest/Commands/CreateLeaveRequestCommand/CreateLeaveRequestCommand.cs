@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.CreateLeaveRequestCommand
 {
-    public class CreateLeaveRequestCommand : BaseLeaveRequest,IRequest<int>, ICommande
+    public class CreateLeaveRequestCommand : BaseLeaveRequest,IRequest<int>, ICommand
     {
         public string? RequestComments { get; set; }  // optional
     }

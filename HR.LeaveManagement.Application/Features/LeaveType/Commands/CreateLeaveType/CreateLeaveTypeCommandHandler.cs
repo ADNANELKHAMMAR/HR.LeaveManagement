@@ -1,8 +1,7 @@
-﻿using HR.LeaveManagement.Persistence.UnitOfWork;
+using HR.LeaveManagement.Application.Contracts.Persistence;
 using AutoMapper;
 using HR.LeaveManagement.Application.Contracts;
 using HR.LeaveManagement.Application.Contracts.Logging;
-using HR.LeaveManagement.Application.Contracts.Persistence;
 using HR.LeaveManagement.Application.Exceptions;
 using HR.LeaveManagement.Application.Features.LeaveType.Commands.UpdateLeaveType;
 using HR.LeaveManagement.Domain;

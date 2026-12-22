@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace HR.LeaveManagement.Application.Contracts
 {
-    public interface ICommande
+    public interface ICommand
     {
     }
 }

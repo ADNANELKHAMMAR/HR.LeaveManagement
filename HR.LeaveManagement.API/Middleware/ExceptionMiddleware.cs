@@ -2,6 +2,7 @@ using AutoMapper.Internal;
 using FluentValidation;
 using HR.LeaveManagement.API.Models;
 using HR.LeaveManagement.Application.Exceptions;
+using HR.LeaveManagement.Domain.Exceptions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using System.Net;
 
@@ -11,9 +12,11 @@ namespace HR.LeaveManagement.API.Middleware
     {
         private readonly RequestDelegate _next;
         private readonly ILogger<ExceptionMiddleware> _logger;
+        private readonly IHostEnvironment _environment;
 
-        public ExceptionMiddleware(RequestDelegate next , ILogger<ExceptionMiddleware> logger)
+        public ExceptionMiddleware(RequestDelegate next , ILogger<ExceptionMiddleware> logger, IHostEnvironment environment)
         {
+            _environment = environment;
             this._next = next;
             _logger = logger;
         }
@@ -57,6 +60,15 @@ namespace HR.LeaveManagement.API.Middleware
                         Type = nameof(NotFoundException)
                     };
                     break;
+                case DomainException domainEx:
+                    statusCode = HttpStatusCode.BadRequest;
+                    Problem = new CustomProblemDetails
+                    {
+                        Title = domainEx.Message,
+                        Status = (int)statusCode,
+                        Type = nameof(DomainException)
+                    };
+                    break;
                 case ForbiddenException forbidden:
                     statusCode = HttpStatusCode.Forbidden;
                     Problem = new CustomProblemDetails
@@ -81,11 +93,13 @@ namespace HR.LeaveManagement.API.Middleware
                     };
                     break;
                 default:
+                    // Internals (message, stack trace) are shown only while developing;
+                    // in production they stay in the log.
                     Problem = new CustomProblemDetails
                     {
-                        Title = ex.Message,
+                        Title = _environment.IsDevelopment() ? ex.Message : "An unexpected error occurred.",
                         Status = (int)statusCode,
-                        Detail = ex.StackTrace,
+                        Detail = _environment.IsDevelopment() ? ex.StackTrace : null,
                         Type = nameof(HttpStatusCode.InternalServerError)
                     };
                 break;

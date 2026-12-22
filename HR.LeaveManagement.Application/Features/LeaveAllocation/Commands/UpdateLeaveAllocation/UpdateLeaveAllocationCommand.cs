@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace HR.LeaveManagement.Application.Features.LeaveAllocation.Commands.UpdateLeaveAllocation
 {
-    public class UpdateLeaveAllocationCommand : IRequest<Unit>, ICommande
+    public class UpdateLeaveAllocationCommand : IRequest<Unit>, ICommand
     {
         public int Id { get; set; }
         public int NumberOfDays { get; set; }

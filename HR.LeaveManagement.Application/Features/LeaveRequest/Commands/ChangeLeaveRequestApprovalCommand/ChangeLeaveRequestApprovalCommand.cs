@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.ChangeLeaveRequestApprovalCommand
 {
-    public class ChangeLeaveRequestApprovalCommand: IRequest<Unit>, ICommande
+    public class ChangeLeaveRequestApprovalCommand: IRequest<Unit>, ICommand
     {
         public int Id { get; set; }
         public bool Approved { get; set; }

@@ -1,4 +1,4 @@
-﻿
+
 using AutoMapper;
 using HR.LeaveManagement.Application.Contracts.DaysCalculation;
 using HR.LeaveManagement.Application.Contracts.Email;
@@ -16,7 +16,16 @@ namespace HR.LeaveManagement.Infrastructure
         public static  IServiceCollection GetInfrastructureServices(this IServiceCollection services , IConfiguration configuration)
         {
             services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
-            services.AddTransient<IEmailSender, EmailSender>();
+            // EmailSettings:Provider picks how mail goes out: "Smtp" (default) or "SendGrid".
+            var provider = configuration.GetValue<string>("EmailSettings:Provider") ?? "Smtp";
+            if (provider.Equals("SendGrid", StringComparison.OrdinalIgnoreCase))
+            {
+                services.AddTransient<IEmailSender, SendGridEmailSender>();
+            }
+            else
+            {
+                services.AddTransient<IEmailSender, SmtpEmailSender>();
+            }
             services.AddScoped(typeof(IAppLogger<>),typeof(LoggerAdapter<>));
             services.AddScoped<ILeaveCalculator,SimpleLeaveCalculator>();
             return services;

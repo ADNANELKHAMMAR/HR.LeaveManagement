@@ -11,10 +11,10 @@ using System.Threading.Tasks;
 
 namespace HR.LeaveManagement.Infrastructure.EmailService
 {
-    public class EmailSender : IEmailSender
+    public class SendGridEmailSender : IEmailSender
     {
         public EmailSettings _emailSettings { get;  }
-        public EmailSender(IOptions<EmailSettings> emailSettings)
+        public SendGridEmailSender(IOptions<EmailSettings> emailSettings)
         {
             _emailSettings = emailSettings.Value;
         }

@@ -25,8 +25,19 @@ namespace HR.LeaveManagement.BlazorUI.Providers
                 return new AuthenticationState(user);
             }
             var savedToken = await _localStorage.GetItemAsync<string>("token");
-            var tokenContent = _jwtSecurityTokenHandler.ReadJwtToken(savedToken);
-            if (tokenContent.ValidTo > DateTime.Now)
+            JwtSecurityToken tokenContent;
+            try
+            {
+                tokenContent = _jwtSecurityTokenHandler.ReadJwtToken(savedToken);
+            }
+            catch (Exception)
+            {
+                // Corrupted or tampered token: drop it and treat the user as logged out.
+                await _localStorage.RemoveItemAsync("token");
+                return new AuthenticationState(user);
+            }
+            // ValidTo is in UTC. An expired token must end the session.
+            if (tokenContent.ValidTo <= DateTime.UtcNow)
             {
                 await _localStorage.RemoveItemAsync("token");
                 return new AuthenticationState(user);
